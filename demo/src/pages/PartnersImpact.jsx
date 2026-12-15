@@ -17,7 +17,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { motion, AnimatePresence, LayoutGroup, useInView, useReducedMotion } from 'framer-motion';
-import Modal from '../components/ui/Modal';
+import ActionModal from '../components/ActionModal';
 import HiddenSpark from '../components/HiddenSpark';
 import StatTile from '../components/ui/StatTile';
 import ToolShell from '../components/ui/ToolShell';
@@ -470,17 +470,11 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
 
   // Shared Partner Inquiry Modal
   const [modalOpen, setModalOpen] = useState(Boolean(initialOpenModal));
-  const [modalSubmitted, setModalSubmitted] = useState(false);
-  const [modalSourceBadge, setModalSourceBadge] = useState(null);
-  const modalSubmitBtnRef = useRef(null);
-  const [partnerForm, setPartnerForm] = useState({
+  const [modalConfig, setModalConfig] = useState(() => ({
     partnerType: 'College / University Chapter',
-    organization: '',
-    contactName: '',
-    email: '',
-    city: '',
     notes: '',
-  });
+    badgeOnSubmit: null,
+  }));
 
   const openPartnerModal = useCallback(
     ({
@@ -488,19 +482,36 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
       notes = '',
       badgeOnSubmit = null,
     } = {}) => {
-      setPartnerForm({
-        partnerType,
-        organization: '',
-        contactName: '',
-        email: '',
-        city: '',
-        notes,
-      });
-      setModalSourceBadge(badgeOnSubmit);
-      setModalSubmitted(false);
+      setModalConfig({ partnerType, notes, badgeOnSubmit });
       setModalOpen(true);
     },
     []
+  );
+
+  const closePartnerModal = useCallback(() => {
+    setModalOpen(false);
+  }, []);
+
+  const partnerModalFields = useMemo(
+    () => [
+      { name: 'organization', label: 'Institution / Brand Name', type: 'text', required: true, placeholder: 'e.g., Symbiosis / Retail Brand Ops' },
+      { name: 'contactName', label: 'Contact Name', type: 'text', halfWidth: true, required: true, placeholder: 'Your full name' },
+      { name: 'city', label: 'City / Hub', type: 'text', halfWidth: true, required: true, placeholder: 'e.g., Pune / Delhi NCR' },
+      { name: 'email', label: 'Work / Institutional Email', type: 'email', required: true, placeholder: 'dean@college.edu or team@brand.in' },
+      { name: 'notes', label: 'Scope / Pre-Filled Configuration', type: 'textarea', rows: 3, placeholder: 'Share campus size, target cities, or collaboration goals' },
+    ],
+    []
+  );
+
+  const partnerInitialValues = useMemo(
+    () => ({
+      organization: '',
+      contactName: '',
+      city: '',
+      email: '',
+      notes: modalConfig.notes || '',
+    }),
+    [modalConfig.notes]
   );
 
   useEffect(() => {
@@ -509,11 +520,12 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
     }
   }, [initialOpenModal, navTimestamp, openPartnerModal]);
 
-  const handlePartnerSubmit = (e) => {
-    e.preventDefault();
-    setModalSubmitted(true);
-    awardPartnerXp(25, modalSourceBadge, modalSubmitBtnRef.current);
-  };
+  const handlePartnerSubmit = useCallback(
+    (_values, triggerEl) => {
+      awardPartnerXp(25, modalConfig.badgeOnSubmit, triggerEl);
+    },
+    [awardPartnerXp, modalConfig.badgeOnSubmit]
+  );
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -1303,151 +1315,17 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
       {/* =================================================================== */}
       {/* PARTNER INQUIRY / CHAPTER / BRAND COLLABORATION MODAL               */}
       {/* =================================================================== */}
-      <Modal
+      <ActionModal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={partnerForm.partnerType}
+        onClose={closePartnerModal}
+        title={modalConfig.partnerType}
         subtitle="National committee responds within 48 hours"
-      >
-        {!modalSubmitted ? (
-          <form onSubmit={handlePartnerSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="pi-modal-org"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                Institution / Brand Name
-              </label>
-              <input
-                id="pi-modal-org"
-                type="text"
-                required
-                value={partnerForm.organization}
-                onChange={(e) =>
-                  setPartnerForm((f) => ({ ...f, organization: e.target.value }))
-                }
-                placeholder="e.g., Symbiosis / Retail Brand Ops"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label
-                  htmlFor="pi-modal-name"
-                  className="block text-xs font-medium text-heading mb-1.5"
-                >
-                  Contact Name
-                </label>
-                <input
-                  id="pi-modal-name"
-                  type="text"
-                  required
-                  value={partnerForm.contactName}
-                  onChange={(e) =>
-                    setPartnerForm((f) => ({ ...f, contactName: e.target.value }))
-                  }
-                  placeholder="Your full name"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="pi-modal-city"
-                  className="block text-xs font-medium text-heading mb-1.5"
-                >
-                  City / Hub
-                </label>
-                <input
-                  id="pi-modal-city"
-                  type="text"
-                  required
-                  value={partnerForm.city}
-                  onChange={(e) => setPartnerForm((f) => ({ ...f, city: e.target.value }))}
-                  placeholder="e.g., Pune / Delhi NCR"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="pi-modal-email"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                Work / Institutional Email
-              </label>
-              <input
-                id="pi-modal-email"
-                type="email"
-                required
-                value={partnerForm.email}
-                onChange={(e) => setPartnerForm((f) => ({ ...f, email: e.target.value }))}
-                placeholder="dean@college.edu or team@brand.in"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="pi-modal-notes"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                Scope / Pre-Filled Configuration
-              </label>
-              <textarea
-                id="pi-modal-notes"
-                rows={3}
-                value={partnerForm.notes}
-                onChange={(e) => setPartnerForm((f) => ({ ...f, notes: e.target.value }))}
-                placeholder="Share campus size, target cities, or collaboration goals"
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-
-            <div className="pt-2 flex items-center justify-end gap-3">
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                onClick={() => setModalOpen(false)}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-line bg-canvas text-xs font-semibold text-heading"
-              >
-                Cancel
-              </motion.button>
-              <motion.button
-                ref={modalSubmitBtnRef}
-                type="submit"
-                whileTap={{ scale: 0.97 }}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#2563EB] dark:bg-[#3B82F6] text-white dark:text-[#0B0F1A] text-xs font-bold hover:opacity-90"
-              >
-                Submit Inquiry (+25 XP)
-              </motion.button>
-            </div>
-          </form>
-        ) : (
-          <div className="space-y-4">
-            <div className="p-4 rounded-2xl border border-startups/30 bg-startups-tint flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-startups-text" />
-              <div>
-                <p className="text-sm font-bold text-heading">
-                  Inquiry Logged for {partnerForm.organization}
-                </p>
-                <p className="text-xs text-body mt-1 leading-relaxed">
-                  Our National Core Committee will reply to {partnerForm.email} within 48 hours.
-                </p>
-              </div>
-            </div>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              onClick={() => setModalOpen(false)}
-              className="w-full min-h-[44px] py-2.5 rounded-xl border border-line bg-canvas text-xs font-semibold text-heading"
-            >
-              Done
-            </motion.button>
-          </div>
-        )}
-      </Modal>
+        accent="#10B981"
+        submitLabel="Submit Inquiry (+25 XP)"
+        fields={partnerModalFields}
+        initialValues={partnerInitialValues}
+        onSubmit={handlePartnerSubmit}
+      />
     </div>
   );
 }

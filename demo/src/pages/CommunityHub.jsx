@@ -29,7 +29,7 @@ import {
   Moon,
 } from 'lucide-react';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import Modal from '../components/ui/Modal';
+import ActionModal from '../components/ActionModal';
 import HiddenSpark from '../components/HiddenSpark';
 import StatTile from '../components/ui/StatTile';
 import { GoalNudgeTag } from '../context/StagePassContext';
@@ -836,9 +836,24 @@ export default function CommunityHub() {
 
   // Shared Action Modal (Stack Join & New Delhi Immersion Request)
   const [actionModal, setActionModal] = useState(null);
-  const [actionForm, setActionForm] = useState({ name: '', email: '', orgOrCity: '' });
-  const [actionSent, setActionSent] = useState(false);
   const prefersReducedMotion = useReducedMotion();
+
+  const closeBreakdownModal = useCallback(() => {
+    setActiveShowcase(null);
+  }, []);
+
+  const closeActionModal = useCallback(() => {
+    setActionModal(null);
+  }, []);
+
+  const communityModalFields = useMemo(
+    () => [
+      { name: 'name', label: 'Full Name', type: 'text', required: true, placeholder: 'e.g., Tanya Kapoor' },
+      { name: 'email', label: 'Email Address', type: 'email', required: true, placeholder: 'you@college.edu or work email' },
+      { name: 'orgOrCity', label: 'College / City', type: 'text', required: true, placeholder: 'e.g., Pune / DU North Campus' },
+    ],
+    []
+  );
 
   // Compute local hour decimal for the 24h timezone strip marker
   const tzHourInfo = useMemo(() => {
@@ -853,16 +868,9 @@ export default function CommunityHub() {
     return { pct, isDay, formatted };
   }, [activeTz]);
 
-  const openActionModal = (cfg) => {
+  const openActionModal = useCallback((cfg) => {
     setActionModal(cfg);
-    setActionSent(false);
-    setActionForm({ name: '', email: '', orgOrCity: '' });
-  };
-
-  const handleActionSubmit = (e) => {
-    e.preventDefault();
-    setActionSent(true);
-  };
+  }, []);
 
   return (
     <div className="min-h-screen bg-transparent text-[#475569] dark:text-[#94A3B8] py-8 sm:py-12 [overflow-x:clip]">
@@ -1827,15 +1835,16 @@ export default function CommunityHub() {
       {/* =================================================================== */}
       {/* MODAL 1: EVENT GALLERY "BREAKDOWN MODE" PLAYBOOK                    */}
       {/* =================================================================== */}
-      <Modal
+      <ActionModal
         isOpen={Boolean(activeShowcase)}
-        onClose={() => setActiveShowcase(null)}
+        onClose={closeBreakdownModal}
         title={activeShowcase ? activeShowcase.title : ''}
         subtitle={
           activeShowcase
             ? `${activeShowcase.category} · ${activeShowcase.city} · ${activeShowcase.duration}`
             : ''
         }
+        accent="#FF5A36"
       >
         {activeShowcase && (
           <div className="space-y-5">
@@ -1974,117 +1983,21 @@ export default function CommunityHub() {
             )}
           </div>
         )}
-      </Modal>
+      </ActionModal>
 
       {/* =================================================================== */}
       {/* MODAL 2: STACK JOIN / NEW DELHI IMMERSION REQUEST                   */}
       {/* =================================================================== */}
-      <Modal
+      <ActionModal
         isOpen={Boolean(actionModal)}
-        onClose={() => setActionModal(null)}
+        onClose={closeActionModal}
         title={actionModal ? actionModal.title : ''}
         subtitle={actionModal ? actionModal.subtitle : ''}
-      >
-        {actionModal && !actionSent && (
-          <form onSubmit={handleActionSubmit} className="space-y-4">
-            <p className="text-sm text-body leading-relaxed">{actionModal.description}</p>
-            <div>
-              <label
-                htmlFor="ch-modal-name"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                Full Name
-              </label>
-              <input
-                id="ch-modal-name"
-                type="text"
-                required
-                value={actionForm.name}
-                onChange={(e) => setActionForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="e.g., Tanya Kapoor"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="ch-modal-email"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                Email Address
-              </label>
-              <input
-                id="ch-modal-email"
-                type="email"
-                required
-                value={actionForm.email}
-                onChange={(e) => setActionForm((f) => ({ ...f, email: e.target.value }))}
-                placeholder="you@college.edu or work email"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="ch-modal-org"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                College / City
-              </label>
-              <input
-                id="ch-modal-org"
-                type="text"
-                required
-                value={actionForm.orgOrCity}
-                onChange={(e) => setActionForm((f) => ({ ...f, orgOrCity: e.target.value }))}
-                placeholder="e.g., Pune / DU North Campus"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-            <div className="pt-2 flex items-center justify-end gap-3">
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                onClick={() => setActionModal(null)}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-line bg-canvas text-xs font-semibold text-heading"
-              >
-                Cancel
-              </motion.button>
-              <motion.button
-                type="submit"
-                whileTap={{ scale: 0.97 }}
-                style={{ backgroundColor: actionModal.accent || '#F59E0B', color: '#0F172A' }}
-                className="min-h-[44px] px-5 py-2 rounded-xl text-xs font-bold hover:opacity-90"
-              >
-                {actionModal.cta || 'Confirm'}
-              </motion.button>
-            </div>
-          </form>
-        )}
-
-        {actionModal && actionSent && (
-          <div className="space-y-4">
-            <div className="p-4 rounded-2xl border border-startups/30 bg-startups-tint flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-startups-text" />
-              <div>
-                <p className="text-sm font-bold text-heading">
-                  Confirmed for {actionForm.name}
-                </p>
-                <p className="text-xs text-body mt-1 leading-relaxed">
-                  Details for <strong>{actionModal.title}</strong> have been queued for{' '}
-                  {actionForm.email}.
-                </p>
-              </div>
-            </div>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              onClick={() => setActionModal(null)}
-              className="w-full min-h-[44px] py-2.5 rounded-xl border border-line bg-canvas text-xs font-semibold text-heading"
-            >
-              Done
-            </motion.button>
-          </div>
-        )}
-      </Modal>
+        description={actionModal ? actionModal.description : ''}
+        accent={actionModal?.accent || '#F59E0B'}
+        submitLabel={actionModal?.cta || 'Confirm'}
+        fields={communityModalFields}
+      />
     </div>
   );
 }

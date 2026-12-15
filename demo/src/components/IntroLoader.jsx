@@ -1,6 +1,14 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { SkipForward } from 'lucide-react';
+import {
+  StageBackdrop,
+  STAGE_EASE_CURTAIN,
+  STAGE_EASE_REVEAL,
+  STAGE_HAIRLINE_GRADIENT,
+  STAGE_PILLARS,
+} from './stage/StageBackdrop';
+import { StageSkipPill, STAGE_WAVE_BARS } from './stage/StageHUD';
 
 const FLASH_WORDS = [
   { word: 'SPEAK', dotColor: '#FF5A36' },
@@ -9,20 +17,12 @@ const FLASH_WORDS = [
 ];
 
 const BRAND_LETTERS = ['I', 'n', 't', 'e', 'r', 'a', 'c', 't', 'U', 'p'];
-const WAVE_BARS = [
-  { ratio: 0.45, isCenter: false },
-  { ratio: 0.78, isCenter: false },
-  { ratio: 1.0, isCenter: true },
-  { ratio: 0.78, isCenter: false },
-  { ratio: 0.45, isCenter: false },
-];
 
-const CURTAIN_COLUMNS = [
-  { id: 'col-1', accent: '#FF5A36', glow: 'rgba(255, 90, 54, 0.25)' },
-  { id: 'col-2', accent: '#3B82F6', glow: 'rgba(59, 130, 246, 0.25)' },
-  { id: 'col-3', accent: '#10B981', glow: 'rgba(16, 185, 129, 0.25)' },
-  { id: 'col-4', accent: '#F59E0B', glow: 'rgba(245, 158, 11, 0.25)' },
-];
+const CURTAIN_COLUMNS = STAGE_PILLARS.map((pillar, idx) => ({
+  id: `col-${idx + 1}`,
+  accent: pillar.hex,
+  glow: `rgba(${pillar.rgb}, 0.25)`,
+}));
 
 export default function IntroLoader({ onCurtainLift, onFinish }) {
   const prefersReducedMotion = useReducedMotion();
@@ -209,7 +209,7 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
             transition={{
               duration: colDuration,
               delay: isCurtainLifting ? idx * colStagger : 0,
-              ease: [0.76, 0, 0.24, 1],
+              ease: STAGE_EASE_CURTAIN,
             }}
             className="relative h-full bg-[#060911] border-r border-white/[0.03] last:border-r-0 will-change-transform"
           >
@@ -224,6 +224,18 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
           </motion.div>
         ))}
       </div>
+
+      {/* Shared Scene 1/2 dot-grid + radial vignette + top 4-pillar hairline */}
+      {!isCurtainLifting && (
+        <StageBackdrop
+          accentRgb="255, 90, 54"
+          spotlightOpacity={phase === 'words' ? 0.08 : 0.12}
+          showHairline
+          hairlinePosition="top"
+          animateSpotlight={phase !== 'words'}
+          isReduced={prefersReducedMotion}
+        />
+      )}
 
       {/* Foreground Kinetic Stage Content */}
       <motion.div
@@ -246,7 +258,7 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
                 initial={{ y: '100%', opacity: 0.9 }}
                 animate={{ y: '0%', opacity: 1 }}
                 exit={{ y: '-100%', opacity: 0.9 }}
-                transition={{ duration: 0.42, ease: [0.76, 0, 0.24, 1] }}
+                transition={{ duration: 0.42, ease: STAGE_EASE_CURTAIN }}
                 className="absolute inset-0 flex items-center justify-center font-display font-extrabold tracking-[-0.04em] leading-none text-[#F8FAFC] uppercase whitespace-nowrap will-change-transform"
               >
                 <span>
@@ -276,7 +288,7 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
 
             {/* 5-Bar Animated Stage Audio Waveform (scaleY from center) */}
             <div className="relative z-10 flex items-center justify-center gap-1.5 h-8 mb-5" aria-hidden="true">
-              {WAVE_BARS.map((bar, idx) => (
+              {STAGE_WAVE_BARS.map((bar, idx) => (
                 <motion.span
                   key={idx}
                   initial={{ scaleY: 0.3 }}
@@ -311,7 +323,7 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
                   transition={{
                     duration: 0.4,
                     delay: idx * 0.025,
-                    ease: [0.22, 1, 0.36, 1],
+                    ease: STAGE_EASE_REVEAL,
                   }}
                   className={`font-display text-5xl sm:text-7xl font-extrabold tracking-[-0.04em] leading-none ${
                     idx >= 8 ? 'text-[#FF5A36]' : 'text-[#F8FAFC]'
@@ -371,18 +383,14 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
 
         {/* Bottom-Right: Skip Intro Button (44px tap target) */}
         {!isCurtainLifting && (
-          <motion.button
-            type="button"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            whileTap={{ scale: 0.97 }}
+          <StageSkipPill
+            label="Skip Intro"
+            icon={SkipForward}
+            delay={0.3}
+            isReduced={prefersReducedMotion}
             onClick={() => startCurtainLift(true)}
-            className="pointer-events-auto fixed bottom-5 right-5 z-20 min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 text-xs font-mono-data font-medium text-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-[#FF5A36] focus-visible:outline-offset-2 transition-colors"
-          >
-            <SkipForward className="w-3.5 h-3.5" />
-            <span>Skip Intro</span>
-          </motion.button>
+            className="pointer-events-auto fixed bottom-5 right-5 z-20"
+          />
         )}
 
         {/* 1px Bottom Hairline Progress Bar Filling Across the Intro */}
@@ -393,7 +401,7 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
             transition={{ duration: isSkipping ? 0.45 : 3.87, ease: 'linear' }}
             style={{
               transformOrigin: 'left',
-              background: 'linear-gradient(90deg, #FF5A36 0%, #3B82F6 35%, #10B981 70%, #F59E0B 100%)',
+              background: STAGE_HAIRLINE_GRADIENT,
             }}
             className="h-full w-full"
           />

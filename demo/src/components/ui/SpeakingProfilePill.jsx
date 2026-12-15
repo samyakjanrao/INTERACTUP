@@ -15,6 +15,11 @@ export default function SpeakingProfilePill({ profile, onStartFirstTalk }) {
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e) => {
+      const t = e.target;
+      const tag = t?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) {
+        return;
+      }
       if (e.key === 'Escape') {
         setOpen(false);
         triggerRef.current?.focus();

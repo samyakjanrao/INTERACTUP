@@ -49,9 +49,9 @@ const PILLAR_RGB_BY_TAB = {
 };
 
 function AppShell({ phase, setPhase, showIntro, setShowIntro }) {
-  const { clearPass } = useStagePass();
+  const { role: savedPassRole, hasSavedPass, clearPass } = useStagePass();
   const [activeTab, setActiveTab] = useState(getTabFromHash);
-  const [homeAudience, setHomeAudience] = useState('students');
+  const [homeAudience, setHomeAudience] = useState(() => savedPassRole || 'students');
   const [isDark, setIsDark] = useState(getInitialDarkTheme);
   const [navPayload, setNavPayload] = useState({});
   const [speakingProfile, setSpeakingProfile] = useState(() => loadSpeakingProfile());
@@ -163,8 +163,8 @@ function AppShell({ phase, setPhase, showIntro, setShowIntro }) {
   }, []);
 
   const handleCurtainLift = useCallback(() => {
-    setPhase((prev) => (prev === 'intro' ? 'gate' : prev));
-  }, [setPhase]);
+    setPhase((prev) => (prev === 'intro' ? (hasSavedPass ? 'app' : 'gate') : prev));
+  }, [setPhase, hasSavedPass]);
 
   useEffect(() => {
     if (!appRevealed) return undefined;
@@ -176,8 +176,8 @@ function AppShell({ phase, setPhase, showIntro, setShowIntro }) {
 
   const handleIntroFinish = useCallback(() => {
     setShowIntro(false);
-    setPhase((prev) => (prev === 'intro' ? 'gate' : prev));
-  }, [setPhase]);
+    setPhase((prev) => (prev === 'intro' ? (hasSavedPass ? 'app' : 'gate') : prev));
+  }, [setPhase, setShowIntro, hasSavedPass]);
 
   const handleIntroUnmounted = useCallback(() => {
     // Gate manages its own focus when revealed
@@ -201,7 +201,7 @@ function AppShell({ phase, setPhase, showIntro, setShowIntro }) {
   );
 
   const handleGateSkip = useCallback(() => {
-    clearPass({ preserveLast: true });
+    clearPass();
     setHomeAudience('students');
     setActiveTab('home');
     if (window.location.hash !== '#home') {
@@ -245,9 +245,9 @@ function AppShell({ phase, setPhase, showIntro, setShowIntro }) {
           )}
         </AnimatePresence>
 
-        {/* 2-Step Post-Intro Stage Pass Gate (mounted beneath loader for gapless reveal) */}
+        {/* 2-Step Post-Intro Stage Pass Gate (mounted beneath loader for gapless reveal when no saved pass) */}
         <AnimatePresence>
-          {(phase === 'intro' || phase === 'gate') && (
+          {((phase === 'intro' && !hasSavedPass) || phase === 'gate') && (
             <OnboardingGate
               key="stage-pass-gate"
               isActive={phase === 'gate'}

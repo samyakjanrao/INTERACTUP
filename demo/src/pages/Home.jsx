@@ -32,7 +32,7 @@ import {
 import useSmoothProgress from '../hooks/useSmoothProgress';
 import useStageBeat from '../hooks/useStageBeat';
 import StageSpine from '../components/StageSpine';
-import Modal from '../components/ui/Modal';
+import ActionModal from '../components/ActionModal';
 import HiddenSpark from '../components/HiddenSpark';
 import { useStagePass, GoalNudgeTag } from '../context/StagePassContext';
 import {
@@ -906,6 +906,8 @@ export default function Home({
     if (passRole && AUDIENCE_THEMES[passRole]) {
       setActiveAudience(passRole);
       setHeadlineMode('audience');
+    } else if (!passRole) {
+      setHeadlineMode('universal');
     }
   }, [passRole]);
 
@@ -1324,26 +1326,32 @@ export default function Home({
   // Beat 6: FAQ Accordion + Registration Modal
   const [openFaqId, setOpenFaqId] = useState(CONCISE_FAQS[0].id);
   const [modalConfig, setModalConfig] = useState(null);
-  const [modalForm, setModalForm] = useState({
-    name: '',
-    email: '',
-    orgOrStream: '',
-    city: '',
-  });
-  const [modalSubmitted, setModalSubmitted] = useState(false);
 
-  const openModal = (cfg, e) => {
-    setModalConfig(cfg);
-    setModalSubmitted(false);
-    setModalForm({ name: '', email: '', orgOrStream: '', city: '' });
-    awardXp(25, 'open_register', e);
-  };
+  const openModal = useCallback(
+    (cfg, e) => {
+      setModalConfig(cfg);
+      awardXp(25, 'open_register', e);
+    },
+    [awardXp]
+  );
 
-  const handleModalSubmit = (e) => {
-    e.preventDefault();
-    setModalSubmitted(true);
+  const closeHomeModal = useCallback(() => {
+    setModalConfig(null);
+  }, []);
+
+  const handleModalSubmit = useCallback(() => {
     fireSparks(window.innerWidth / 2, window.innerHeight / 2);
-  };
+  }, [fireSparks]);
+
+  const homeModalFields = useMemo(
+    () => [
+      { name: 'name', label: 'Full Name', type: 'text', required: true, placeholder: 'e.g., Kabir Mehta' },
+      { name: 'email', label: 'Email Address', type: 'email', required: true, placeholder: 'you@college.edu or work email' },
+      { name: 'orgOrStream', label: 'College / Brand / Stream', type: 'text', halfWidth: true, required: true, placeholder: 'e.g., B.Tech / D2C Brand' },
+      { name: 'city', label: 'City', type: 'text', halfWidth: true, required: true, placeholder: 'e.g., Pune' },
+    ],
+    []
+  );
 
   const questsCompletedCount = questState.completed.length;
   const isInsider = questsCompletedCount === HOME_QUESTS.length;
@@ -1654,7 +1662,7 @@ export default function Home({
                     className="font-mono-data text-[11px] font-semibold hover:underline"
                     style={{ color: passMeta.role.accent }}
                   >
-                    Switch Pass
+                    Change role
                   </button>
                 </>
               ) : (
@@ -3485,134 +3493,17 @@ export default function Home({
       {/* =================================================================== */}
       {/* REGISTRATION / CHAPTER / PARTNERSHIP MODAL                          */}
       {/* =================================================================== */}
-      <Modal
+      <ActionModal
         isOpen={Boolean(modalConfig)}
-        onClose={() => setModalConfig(null)}
+        onClose={closeHomeModal}
         title={modalConfig ? modalConfig.title : ''}
         subtitle={modalConfig ? modalConfig.subtitle : ''}
-      >
-        {modalConfig && !modalSubmitted && (
-          <form onSubmit={handleModalSubmit} className="space-y-4">
-            <p className="text-sm text-body leading-relaxed">{modalConfig.description}</p>
-            <div>
-              <label
-                htmlFor="iu-reg-name"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                Full Name
-              </label>
-              <input
-                id="iu-reg-name"
-                type="text"
-                required
-                value={modalForm.name}
-                onChange={(e) => setModalForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="e.g., Kabir Mehta"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="iu-reg-email"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                Email Address
-              </label>
-              <input
-                id="iu-reg-email"
-                type="email"
-                required
-                value={modalForm.email}
-                onChange={(e) => setModalForm((f) => ({ ...f, email: e.target.value }))}
-                placeholder="you@college.edu or work email"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label
-                  htmlFor="iu-reg-org"
-                  className="block text-xs font-medium text-heading mb-1.5"
-                >
-                  College / Brand / Stream
-                </label>
-                <input
-                  id="iu-reg-org"
-                  type="text"
-                  required
-                  value={modalForm.orgOrStream}
-                  onChange={(e) => setModalForm((f) => ({ ...f, orgOrStream: e.target.value }))}
-                  placeholder="e.g., B.Tech / D2C Brand"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="iu-reg-city"
-                  className="block text-xs font-medium text-heading mb-1.5"
-                >
-                  City
-                </label>
-                <input
-                  id="iu-reg-city"
-                  type="text"
-                  required
-                  value={modalForm.city}
-                  onChange={(e) => setModalForm((f) => ({ ...f, city: e.target.value }))}
-                  placeholder="e.g., Pune"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-                />
-              </div>
-            </div>
-            <div className="pt-3 flex items-center justify-end gap-3">
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.96 }}
-                onClick={() => setModalConfig(null)}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-line bg-canvas text-xs font-semibold text-heading hover:bg-card-subtle"
-              >
-                Cancel
-              </motion.button>
-              <motion.button
-                type="submit"
-                whileTap={{ scale: 0.96 }}
-                style={{
-                  backgroundColor: modalConfig.accent || theme.accent,
-                  color: '#0B0F1A',
-                }}
-                className="min-h-[44px] px-5 py-2 rounded-xl text-xs font-bold transition-opacity hover:opacity-90"
-              >
-                {modalConfig.cta || 'Confirm'}
-              </motion.button>
-            </div>
-          </form>
-        )}
-
-        {modalConfig && modalSubmitted && (
-          <div className="space-y-4">
-            <div className="p-4 rounded-2xl border border-startups/30 bg-startups-tint flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-startups-text" />
-              <div>
-                <p className="text-sm font-bold text-heading">
-                  Confirmed for {modalForm.name}
-                </p>
-                <p className="text-xs text-body mt-1 leading-relaxed">
-                  Your details for <strong>{modalConfig.title}</strong> have been saved for{' '}
-                  {modalForm.email}.
-                </p>
-              </div>
-            </div>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.96 }}
-              onClick={() => setModalConfig(null)}
-              className="w-full min-h-[44px] py-2.5 rounded-xl border border-line bg-canvas text-xs font-semibold text-heading hover:bg-card-subtle"
-            >
-              Done
-            </motion.button>
-          </div>
-        )}
-      </Modal>
+        description={modalConfig ? modalConfig.description : ''}
+        accent={modalConfig?.accent || theme.accent}
+        submitLabel={modalConfig?.cta || 'Confirm'}
+        fields={homeModalFields}
+        onSubmit={handleModalSubmit}
+      />
     </div>
   );
 }

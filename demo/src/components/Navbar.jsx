@@ -31,6 +31,7 @@ import {
   Zap,
   Target,
   Ticket,
+  Menu,
 } from 'lucide-react';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 import { NAV_TABS } from '../data/interactupData';
@@ -310,11 +311,63 @@ export default function Navbar({
   const { passMeta, openGate } = useStagePass();
   const passport = useSyncExternalStore(subscribePassport, getPassportSnapshot);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [displayXp, setDisplayXp] = useState(passport.totalXp);
   const [pillPop, setPillPop] = useState(false);
   const [comboSecLeft, setComboSecLeft] = useState(0);
   const prevXpRef = useRef(passport.totalXp);
+  const mobileMenuBtnRef = useRef(null);
+  const mobileDrawerRef = useRef(null);
+  const mobileDrawerCloseRef = useRef(null);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusTimer = setTimeout(() => {
+      mobileDrawerCloseRef.current?.focus();
+    }, 30);
+
+    const onMobileKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setMobileMenuOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && mobileDrawerRef.current) {
+        const focusables = Array.from(
+          mobileDrawerRef.current.querySelectorAll(
+            'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !mobileDrawerRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !mobileDrawerRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onMobileKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onMobileKeyDown);
+      document.body.style.overflow = prevOverflow || '';
+      mobileMenuBtnRef.current?.focus();
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     installPassportStorageBridge();
@@ -395,8 +448,17 @@ export default function Navbar({
         return;
       }
       if (e.key === 'Escape') {
-        if (cmdOpen) setCmdOpen(false);
-        if (drawerOpen) setDrawerOpen(false);
+        if (cmdOpen) {
+          e.preventDefault();
+          e.stopImmediatePropagation?.();
+          setCmdOpen(false);
+          return;
+        }
+        if (drawerOpen) {
+          e.preventDefault();
+          e.stopImmediatePropagation?.();
+          setDrawerOpen(false);
+        }
         return;
       }
       if (cmdOpen && e.key === 'Tab' && cmdDialogRef.current) {
@@ -506,9 +568,9 @@ export default function Navbar({
             : 'bg-transparent border-transparent'
         }`}
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="h-16 flex items-center justify-between gap-2 sm:gap-3">
-            {/* Brand Link */}
+        <div className="max-w-7xl mx-auto px-4 lg:px-6">
+          <div className="h-16 flex items-center justify-between gap-2 xl:gap-4">
+            {/* Left: Brand Link */}
             <a
               href="#home"
               onClick={(e) => handleLinkClick(e, 'home')}
@@ -528,60 +590,66 @@ export default function Navbar({
               </span>
             </a>
 
-            {/* Desktop 5-Tab Navigation */}
-            <nav
-              className="hidden md:flex items-center gap-0.5 lg:gap-1 p-1 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] min-w-0"
-              aria-label="Primary Navigation"
-            >
-              {NAV_TABS.map((tab) => {
-                const isActive = activeTab === tab.id;
-                const isStamped = passport.stampedTabs.includes(tab.id);
-                return (
-                  <a
-                    key={tab.id}
-                    href={`#${tab.id}`}
-                    onClick={(e) => handleLinkClick(e, tab.id)}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`relative min-h-[38px] inline-flex items-center gap-1.5 px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold transition-colors ${
-                      isActive
-                        ? 'text-white dark:text-[#0B0F1A]'
-                        : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="activeMainNav"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-xl bg-[#2563EB] dark:bg-[#3B82F6] z-0"
-                      />
-                    )}
-                    <span className="relative z-10 whitespace-nowrap xl:hidden">
-                      {tab.shortLabel}
-                    </span>
-                    <span className="relative z-10 whitespace-nowrap hidden xl:inline">
-                      {tab.label}
-                    </span>
-                    {isStamped && !isActive && (
-                      <span
-                        title="Visited & stamped"
-                        className="relative z-10 w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0"
-                      />
-                    )}
-                  </a>
-                );
-              })}
-            </nav>
+            {/* Center: Desktop 5-Tab Pill (lg+) */}
+            <div className="hidden lg:flex items-center justify-center min-w-0">
+              <LayoutGroup id="desktop-nav-pill">
+                <nav
+                  className="relative flex items-center flex-nowrap w-fit max-w-full p-1 rounded-full bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08]"
+                  aria-label="Primary Navigation"
+                >
+                  {NAV_TABS.map((tab) => {
+                    const isActive = activeTab === tab.id;
+                    const isStamped = passport.stampedTabs.includes(tab.id);
+                    return (
+                      <a
+                        key={tab.id}
+                        href={`#${tab.id}`}
+                        onClick={(e) => handleLinkClick(e, tab.id)}
+                        aria-current={isActive ? 'page' : undefined}
+                        aria-label={tab.label}
+                        title={tab.label}
+                        className={`relative whitespace-nowrap shrink-0 min-h-[36px] inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] font-medium transition-colors ${
+                          isActive
+                            ? 'text-white dark:text-[#0B0F1A]'
+                            : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="activeMainNav"
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-full bg-[#2563EB] dark:bg-[#3B82F6] z-0"
+                          />
+                        )}
+                        <span className="relative z-10 whitespace-nowrap xl:hidden">
+                          {tab.shortLabel}
+                        </span>
+                        <span className="relative z-10 whitespace-nowrap hidden xl:inline">
+                          {tab.label}
+                        </span>
+                        {isStamped && !isActive && (
+                          <span
+                            title="Visited & stamped"
+                            className="relative z-10 w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0"
+                          />
+                        )}
+                      </a>
+                    );
+                  })}
+                </nav>
+              </LayoutGroup>
+            </div>
 
-            {/* Right Controls: Command Search + InteractUp Passport + Theme Toggle */}
+            {/* Right Utilities: Search + Passport XP + Theme + Mobile Hamburger (<lg) */}
             <div className="flex items-center gap-1.5 shrink-0">
-              {/* Search / Ctrl+K Pill */}
+              {/* Search / Ctrl+K Pill (icon-only on lg, expands with kbd chip at xl+) */}
               <motion.button
                 type="button"
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => setCmdOpen(true)}
                 aria-label="Open quick command launcher"
-                className="min-w-[44px] min-h-[44px] px-2.5 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-[#FFFFFF] dark:bg-[#0E1422] hover:bg-[#F8FAFC] dark:hover:bg-[#141C2E] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-colors"
+                className="hidden sm:inline-flex min-w-[44px] min-h-[44px] px-2.5 py-1.5 rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-[#FFFFFF] dark:bg-[#0E1422] hover:bg-[#F8FAFC] dark:hover:bg-[#141C2E] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC] items-center justify-center gap-1.5 text-xs font-medium transition-colors shrink-0"
               >
                 <Search className="w-3.5 h-3.5 shrink-0" />
                 <kbd className="hidden xl:inline-block font-mono-data text-[10px] px-1.5 py-0.5 rounded-md bg-[#F5F7FB] dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] text-[#475569] dark:text-[#8B9AB1]">
@@ -603,7 +671,7 @@ export default function Navbar({
                 transition={{ type: 'spring', stiffness: 420, damping: 24 }}
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open InteractUp Passport"
-                className={`relative overflow-hidden min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl border bg-[#FFFFFF] dark:bg-[#0E1422] hover:bg-[#F8FAFC] dark:hover:bg-[#141C2E] hover:border-[#FF5A36]/45 inline-flex items-center gap-1.5 transition-colors ${
+                className={`relative overflow-hidden shrink-0 min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-xl border bg-[#FFFFFF] dark:bg-[#0E1422] hover:bg-[#F8FAFC] dark:hover:bg-[#141C2E] hover:border-[#FF5A36]/45 inline-flex items-center gap-1.5 transition-colors ${
                   pillPop
                     ? 'border-[#FF5A36]/70 dark:border-[#FF5A36]/60'
                     : 'border-[#E2E8F0] dark:border-white/[0.08]'
@@ -647,7 +715,7 @@ export default function Navbar({
                 )}
               </motion.button>
 
-              {/* Light / Dark Theme Toggle with Rotating Sun/Moon Swap */}
+              {/* Light / Dark Theme Toggle */}
               <motion.button
                 type="button"
                 whileHover={{ y: -1 }}
@@ -655,7 +723,7 @@ export default function Navbar({
                 onClick={onToggleTheme}
                 aria-pressed={isDark}
                 aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                className="min-w-[44px] min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-[#FFFFFF] dark:bg-[#0E1422] text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F8FAFC] dark:hover:bg-[#141C2E] inline-flex items-center justify-center transition-colors overflow-hidden"
+                className="hidden sm:inline-flex shrink-0 min-w-[44px] min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-[#FFFFFF] dark:bg-[#0E1422] text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F8FAFC] dark:hover:bg-[#141C2E] items-center justify-center transition-colors overflow-hidden"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   {isDark ? (
@@ -683,44 +751,168 @@ export default function Navbar({
                   )}
                 </AnimatePresence>
               </motion.button>
+
+              {/* Mobile / Tablet Hamburger Button (< lg) */}
+              <button
+                ref={mobileMenuBtnRef}
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-nav-drawer"
+                aria-label="Open navigation menu"
+                className="lg:hidden shrink-0 min-w-[44px] min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-[#FFFFFF] dark:bg-[#0E1422] text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F8FAFC] dark:hover:bg-[#141C2E] inline-flex items-center justify-center transition-colors"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </div>
       </motion.header>
 
-      {/* Mobile Bottom Tab Bar (< md) */}
-      <nav
-        aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#FFFFFF]/95 dark:bg-[#0E1422]/95 backdrop-blur-xl border-t border-[#E2E8F0] dark:border-white/[0.08] pb-[env(safe-area-inset-bottom)]"
-      >
-        <div className="grid grid-cols-5 gap-1 px-1.5 py-1.5">
-          {NAV_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            const Icon = TAB_ICONS[tab.id] || Home;
-            return (
-              <a
-                key={tab.id}
-                href={`#${tab.id}`}
-                onClick={(e) => handleLinkClick(e, tab.id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`relative min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 px-1 py-1 text-[11px] font-semibold transition-colors ${
-                  isActive ? 'text-white dark:text-[#0B0F1A]' : 'text-[#475569] dark:text-[#94A3B8]'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="mobileBottomNavPill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-[#2563EB] dark:bg-[#3B82F6] z-0"
-                  />
-                )}
-                <Icon className="relative z-10 w-4 h-4 shrink-0" />
-                <span className="relative z-10 truncate max-w-full">{tab.shortLabel}</span>
-              </a>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Mobile / Tablet Navigation Drawer (< lg) */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            key="mobile-nav-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setMobileMenuOpen(false);
+            }}
+            className="lg:hidden fixed inset-0 z-50 bg-[#0F172A]/55 dark:bg-[#060911]/80 backdrop-blur-sm flex justify-end"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation Menu"
+          >
+            <motion.aside
+              id="mobile-nav-drawer"
+              ref={mobileDrawerRef}
+              initial={prefersReducedMotion ? { opacity: 0 } : { x: '100%' }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0, transition: { duration: 0.12 } }
+                  : { x: '100%', transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] } }
+              }
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              onMouseDown={(e) => e.stopPropagation()}
+              className="w-full max-w-xs h-full bg-[#FFFFFF] dark:bg-[#0E1422] border-l border-[#E2E8F0] dark:border-white/[0.08] p-5 flex flex-col justify-between overflow-y-auto shadow-2xl"
+            >
+              <div className="space-y-6">
+                <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
+                  <div className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-lg bg-[#FF5A36] text-[#0B0F1A] font-mono-data text-xs font-bold flex items-center justify-center">
+                      IU
+                    </span>
+                    <span className="font-display font-extrabold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
+                      InteractUp
+                    </span>
+                  </div>
+                  <button
+                    ref={mobileDrawerCloseRef}
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Close navigation menu"
+                    className="min-w-[44px] min-h-[44px] rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] flex items-center justify-center text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* All 5 Hub Links */}
+                <nav aria-label="Mobile Navigation" className="space-y-1.5">
+                  {NAV_TABS.map((tab) => {
+                    const isActive = activeTab === tab.id;
+                    const Icon = TAB_ICONS[tab.id] || Home;
+                    const isStamped = passport.stampedTabs.includes(tab.id);
+                    return (
+                      <a
+                        key={tab.id}
+                        href={`#${tab.id}`}
+                        onClick={(e) => {
+                          handleLinkClick(e, tab.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`min-h-[44px] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                          isActive
+                            ? 'bg-[#2563EB] dark:bg-[#3B82F6] text-white dark:text-[#0B0F1A]'
+                            : 'text-[#475569] dark:text-[#94A3B8] hover:bg-[#F5F7FB] dark:hover:bg-[#141C2E] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span>{tab.label}</span>
+                        </span>
+                        {isStamped && !isActive && (
+                          <span
+                            className="w-2 h-2 rounded-full bg-[#10B981] shrink-0"
+                            title="Visited & stamped"
+                          />
+                        )}
+                      </a>
+                    );
+                  })}
+                </nav>
+
+                {/* Passport XP Summary Card */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setDrawerOpen(true);
+                  }}
+                  className="w-full min-h-[44px] rounded-2xl border border-[#E2E8F0] dark:border-white/[0.08] bg-[#F5F7FB] dark:bg-[#141C2E] p-3.5 flex items-center justify-between text-left"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Award className="w-4 h-4 text-[#FF5A36]" />
+                    <div>
+                      <div className="font-display text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                        {passport.rank.name} Passport
+                      </div>
+                      <div className="font-mono-data text-[11px] text-[#B83214] dark:text-[#FF8A70] tabular-nums">
+                        {displayXp} XP
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-[#475569] dark:text-[#94A3B8]" />
+                </button>
+              </div>
+
+              {/* Drawer Footer Utilities: Quick Search + Theme Toggle */}
+              <div className="pt-4 border-t border-[#E2E8F0] dark:border-white/[0.08] flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setCmdOpen(true);
+                  }}
+                  className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-[#F5F7FB] dark:bg-[#141C2E] text-xs font-semibold text-[#0F172A] dark:text-[#F8FAFC] inline-flex items-center justify-center gap-2"
+                >
+                  <Search className="w-3.5 h-3.5" />
+                  <span>Quick Search</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  aria-pressed={isDark}
+                  aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                  className="min-w-[44px] min-h-[44px] px-3 rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-[#F5F7FB] dark:bg-[#141C2E] text-[#0F172A] dark:text-[#F8FAFC] inline-flex items-center justify-center gap-2 text-xs font-semibold"
+                >
+                  {isDark ? (
+                    <Sun className="w-4 h-4 text-[#FBBF24]" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-[#0F172A]" />
+                  )}
+                </button>
+              </div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* =================================================================== */}
       {/* SLIDE-OVER INTERACTUP PASSPORT DRAWER                               */}
@@ -732,8 +924,10 @@ export default function Navbar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            onClick={() => setDrawerOpen(false)}
-            className="fixed inset-0 z-50 bg-[#0F172A]/50 dark:bg-[#060911]/75 flex justify-end"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setDrawerOpen(false);
+            }}
+            className="fixed inset-0 z-[96] bg-[#0F172A]/50 dark:bg-[#060911]/75 flex justify-end"
             role="dialog"
             aria-modal="true"
             aria-label="InteractUp Passport"
@@ -743,6 +937,7 @@ export default function Navbar({
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+              onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-md h-full bg-[#F5F7FB] dark:bg-[#060911] border-l border-[#E2E8F0] dark:border-white/[0.08] p-6 overflow-y-auto flex flex-col justify-between gap-6"
             >
@@ -1038,12 +1233,16 @@ export default function Navbar({
       <AnimatePresence>
         {cmdOpen && (
           <motion.div
+            key="quick-command-launcher"
+            data-quick-launcher="open"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            onClick={() => setCmdOpen(false)}
-            className="fixed inset-0 z-50 bg-[#0F172A]/55 dark:bg-[#060911]/80 flex items-start justify-center pt-16 sm:pt-24 px-4"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setCmdOpen(false);
+            }}
+            className="fixed inset-0 z-[98] bg-[#0F172A]/55 dark:bg-[#060911]/80 flex items-start justify-center pt-16 sm:pt-24 px-4"
             role="dialog"
             aria-modal="true"
             aria-label="Quick Command Launcher"
@@ -1054,6 +1253,7 @@ export default function Navbar({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
               transition={{ duration: 0.16 }}
+              onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-xl rounded-3xl bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-xl border border-[#E2E8F0] dark:border-white/[0.12] overflow-hidden shadow-2xl"
             >

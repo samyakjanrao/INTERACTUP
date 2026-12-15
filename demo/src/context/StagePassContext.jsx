@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import { findStagePassGoalMeta, STAGE_PASS_ROLES } from '../data/interactupData';
 import { setStagePassQuest } from '../utils/passportStore';
 
@@ -8,26 +8,39 @@ const StagePassContext = createContext({
   role: null,
   goal: null,
   lastPass: null,
+  hasSavedPass: false,
   passMeta: null,
   setPass: () => {},
   clearPass: () => {},
   openGate: () => {},
 });
 
+function parseStoredPass(raw) {
+  if (!raw) return null;
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object') return null;
+  const validRole = STAGE_PASS_ROLES.find((r) => r.id === parsed.role);
+  if (!validRole) return null;
+  const validGoal = validRole.goals.find((g) => g.id === parsed.goal);
+  return {
+    role: validRole.id,
+    goal: validGoal ? validGoal.id : null,
+  };
+}
+
 function readStoredStagePass() {
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return null;
-    const raw = window.sessionStorage.getItem(STAGE_PASS_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return null;
-    const validRole = STAGE_PASS_ROLES.find((r) => r.id === parsed.role);
-    if (!validRole) return null;
-    const validGoal = validRole.goals.find((g) => g.id === parsed.goal);
-    return {
-      role: validRole.id,
-      goal: validGoal ? validGoal.id : null,
-    };
+    if (typeof window === 'undefined') return null;
+    const localRaw = window.localStorage?.getItem(STAGE_PASS_STORAGE_KEY);
+    if (localRaw) {
+      const parsedLocal = parseStoredPass(localRaw);
+      if (parsedLocal) return parsedLocal;
+    }
+    const sessionRaw = window.sessionStorage?.getItem(STAGE_PASS_STORAGE_KEY);
+    if (sessionRaw) {
+      return parseStoredPass(sessionRaw);
+    }
+    return null;
   } catch {
     return null;
   }
@@ -35,21 +48,32 @@ function readStoredStagePass() {
 
 function writeStoredStagePass(payload) {
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    if (typeof window === 'undefined') return;
     if (!payload) {
-      window.sessionStorage.removeItem(STAGE_PASS_STORAGE_KEY);
+      window.localStorage?.removeItem(STAGE_PASS_STORAGE_KEY);
+      window.sessionStorage?.removeItem(STAGE_PASS_STORAGE_KEY);
     } else {
-      window.sessionStorage.setItem(STAGE_PASS_STORAGE_KEY, JSON.stringify(payload));
+      const serialized = JSON.stringify(payload);
+      window.localStorage?.setItem(STAGE_PASS_STORAGE_KEY, serialized);
+      window.sessionStorage?.setItem(STAGE_PASS_STORAGE_KEY, serialized);
     }
   } catch {
-    // Ignore sessionStorage restrictions
+    // Ignore storage restrictions
   }
 }
 
 export function StagePassProvider({ children, onOpenGate }) {
-  const [role, setRole] = useState(null);
-  const [goal, setGoal] = useState(null);
-  const [lastPass, setLastPass] = useState(() => readStoredStagePass());
+  const [initialSaved] = useState(() => readStoredStagePass());
+  const [role, setRole] = useState(() => initialSaved?.role || null);
+  const [goal, setGoal] = useState(() => initialSaved?.goal || null);
+  const [lastPass, setLastPass] = useState(() => initialSaved);
+
+  useEffect(() => {
+    if (initialSaved?.role && initialSaved?.goal) {
+      const meta = findStagePassGoalMeta(initialSaved.role, initialSaved.goal);
+      if (meta) setStagePassQuest(meta);
+    }
+  }, [initialSaved]);
 
   const setPass = useCallback((nextRole, nextGoal) => {
     const meta = findStagePassGoalMeta(nextRole, nextGoal);
@@ -77,18 +101,20 @@ export function StagePassProvider({ children, onOpenGate }) {
   }, [onOpenGate]);
 
   const passMeta = useMemo(() => findStagePassGoalMeta(role, goal), [role, goal]);
+  const hasSavedPass = Boolean(role && goal && passMeta);
 
   const value = useMemo(
     () => ({
       role,
       goal,
       lastPass,
+      hasSavedPass,
       passMeta,
       setPass,
       clearPass,
       openGate,
     }),
-    [role, goal, lastPass, passMeta, setPass, clearPass, openGate]
+    [role, goal, lastPass, hasSavedPass, passMeta, setPass, clearPass, openGate]
   );
 
   return <StagePassContext.Provider value={value}>{children}</StagePassContext.Provider>;

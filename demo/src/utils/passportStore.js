@@ -275,6 +275,7 @@ const DEFAULT_V2 = () => ({
   dailyCompleted: [],
   dailyBonusAwarded: false,
   stageEntryAwarded: false,
+  stagePassXpAwarded: false,
   stagePassAwardDate: null,
   comboCount: 0,
   comboExpiresAt: 0,
@@ -304,6 +305,7 @@ function readV2State() {
         : [],
     dailyBonusAwarded: isNewDay ? false : Boolean(saved.dailyBonusAwarded),
     stageEntryAwarded: Boolean(saved.stageEntryAwarded),
+    stagePassXpAwarded: Boolean(saved.stagePassXpAwarded || saved.stagePassAwardDate),
     stagePassAwardDate: typeof saved.stagePassAwardDate === 'string' ? saved.stagePassAwardDate : null,
     comboCount: comboAlive ? Number(saved.comboCount) || 0 : 0,
     comboExpiresAt: comboAlive ? Number(saved.comboExpiresAt) || 0 : 0,
@@ -690,16 +692,26 @@ export function awardStageEntryBonus() {
   return true;
 }
 
-export function awardStagePassBonus(pillarColor = '#FF5A36', sourceEl = null) {
-  const today = getTodayKey();
-  const dailyKey = `interactup:stagepass:xp:${today}`;
-  const alreadyFromKey = safeStorageGet(dailyKey) === '1';
+const STAGE_PASS_XP_KEY = 'interactup:stagepass:xp:awarded';
+let stagePassXpGuard = false;
+
+export function hasAwardedStagePassBonus() {
+  if (stagePassXpGuard) return true;
+  if (safeStorageGet(STAGE_PASS_XP_KEY) === '1') return true;
   const v2 = readV2State();
-  if (alreadyFromKey || v2.stagePassAwardDate === today) {
+  return Boolean(v2.stagePassXpAwarded || v2.stagePassAwardDate);
+}
+
+export function awardStagePassBonus(pillarColor = '#FF5A36', sourceEl = null) {
+  if (hasAwardedStagePassBonus()) {
     return false;
   }
-  safeStorageSet(dailyKey, '1');
-  v2.stagePassAwardDate = today;
+  stagePassXpGuard = true;
+  const today = getTodayKey();
+  safeStorageSet(STAGE_PASS_XP_KEY, '1');
+  const v2 = readV2State();
+  v2.stagePassXpAwarded = true;
+  v2.stagePassAwardDate = v2.stagePassAwardDate || today;
   writeV2State(v2);
   notifyPassportUpdate();
   awardXP(20, 'Stage Pass Ready', sourceEl, { color: pillarColor, skipCombo: true });

@@ -22,7 +22,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
-import Modal from '../components/ui/Modal';
+import ActionModal from '../components/ActionModal';
 import HiddenSpark from '../components/HiddenSpark';
 import StatTile from '../components/ui/StatTile';
 import ToolShell from '../components/ui/ToolShell';
@@ -568,24 +568,34 @@ export default function ProjectsHub({
   // SHARED APPLICATION / PROPOSAL / INVITE MODAL
   // -------------------------------------------------------------------------
   const [modalData, setModalData] = useState(null);
-  const [modalForm, setModalForm] = useState({
-    name: '',
-    email: '',
-    cityOrOrg: '',
-    notes: '',
-  });
-  const [modalSent, setModalSent] = useState(false);
 
   const openActionModal = useCallback((cfg) => {
     setModalData(cfg);
-    setModalSent(false);
-    setModalForm({
+  }, []);
+
+  const closeActionModal = useCallback(() => {
+    setModalData(null);
+  }, []);
+
+  const projectModalFields = useMemo(
+    () => [
+      { name: 'name', label: 'Full Name', type: 'text', required: true, placeholder: 'e.g., Arjun Nair' },
+      { name: 'email', label: 'Email Address', type: 'email', required: true, placeholder: 'you@college.edu or work email' },
+      { name: 'cityOrOrg', label: 'City / Stream / Organization', type: 'text', required: true, placeholder: 'e.g., Pune · B.Com / Brand Team' },
+      { name: 'notes', label: 'Relevant Notes / Fast-Track Status', type: 'textarea', rows: 2, placeholder: 'Optional: streak count, past audits, or project brief' },
+    ],
+    []
+  );
+
+  const modalInitialValues = useMemo(
+    () => ({
       name: '',
       email: '',
-      cityOrOrg: cfg.defaultCity || '',
-      notes: cfg.prefillNotes || '',
-    });
-  }, []);
+      cityOrOrg: modalData?.defaultCity || '',
+      notes: modalData?.prefillNotes || '',
+    }),
+    [modalData]
+  );
 
   useEffect(() => {
     if (initialProjectId) {
@@ -602,11 +612,6 @@ export default function ProjectsHub({
       }
     }
   }, [initialProjectId, projectTracks, openActionModal]);
-
-  const handleModalSubmit = (e) => {
-    e.preventDefault();
-    setModalSent(true);
-  };
 
   // Ring geometry for 60s Pitch Pacer
   const ringR = 54;
@@ -1823,131 +1828,17 @@ export default function ProjectsHub({
       {/* =================================================================== */}
       {/* SHARED APPLICATION / PROPOSAL / INVITE MODAL                        */}
       {/* =================================================================== */}
-      <Modal
+      <ActionModal
         isOpen={Boolean(modalData)}
-        onClose={() => setModalData(null)}
+        onClose={closeActionModal}
         title={modalData ? modalData.title : ''}
         subtitle={modalData ? modalData.subtitle : ''}
-      >
-        {modalData && !modalSent && (
-          <form onSubmit={handleModalSubmit} className="space-y-4">
-            <p className="text-sm text-body leading-relaxed">{modalData.description}</p>
-            <div>
-              <label
-                htmlFor="ph-modal-name"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                Full Name
-              </label>
-              <input
-                id="ph-modal-name"
-                type="text"
-                required
-                value={modalForm.name}
-                onChange={(e) => setModalForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="e.g., Arjun Nair"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="ph-modal-email"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                Email Address
-              </label>
-              <input
-                id="ph-modal-email"
-                type="email"
-                required
-                value={modalForm.email}
-                onChange={(e) => setModalForm((f) => ({ ...f, email: e.target.value }))}
-                placeholder="you@college.edu or work email"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="ph-modal-city"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                City / Stream / Organization
-              </label>
-              <input
-                id="ph-modal-city"
-                type="text"
-                required
-                value={modalForm.cityOrOrg}
-                onChange={(e) => setModalForm((f) => ({ ...f, cityOrOrg: e.target.value }))}
-                placeholder="e.g., Pune · B.Com / Brand Team"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="ph-modal-notes"
-                className="block text-xs font-medium text-heading mb-1.5"
-              >
-                Relevant Notes / Fast-Track Status
-              </label>
-              <textarea
-                id="ph-modal-notes"
-                rows={2}
-                value={modalForm.notes}
-                onChange={(e) => setModalForm((f) => ({ ...f, notes: e.target.value }))}
-                placeholder="Optional: streak count, past audits, or project brief"
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-canvas border border-line text-heading"
-              />
-            </div>
-            <div className="pt-2 flex items-center justify-end gap-3">
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                onClick={() => setModalData(null)}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-line bg-canvas text-xs font-semibold text-heading"
-              >
-                Cancel
-              </motion.button>
-              <motion.button
-                type="submit"
-                whileTap={{ scale: 0.97 }}
-                style={{
-                  backgroundColor: modalData.accent || '#3B82F6',
-                  color: modalData.accent === '#10B981' ? '#0F172A' : '#FFFFFF',
-                }}
-                className="min-h-[44px] px-5 py-2 rounded-xl text-xs font-bold hover:opacity-90"
-              >
-                {modalData.cta || 'Submit'}
-              </motion.button>
-            </div>
-          </form>
-        )}
-
-        {modalData && modalSent && (
-          <div className="space-y-4">
-            <div className="p-4 rounded-2xl border border-startups/30 bg-startups-tint flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-startups-text" />
-              <div>
-                <p className="text-sm font-bold text-heading">
-                  Submitted for {modalForm.name}
-                </p>
-                <p className="text-xs text-body mt-1 leading-relaxed">
-                  Your details for <strong>{modalData.title}</strong> have been logged for{' '}
-                  {modalForm.email}.
-                </p>
-              </div>
-            </div>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.97 }}
-              onClick={() => setModalData(null)}
-              className="w-full min-h-[44px] py-2.5 rounded-xl border border-line bg-canvas text-xs font-semibold text-heading"
-            >
-              Done
-            </motion.button>
-          </div>
-        )}
-      </Modal>
+        description={modalData ? modalData.description : ''}
+        accent={modalData?.accent || '#3B82F6'}
+        submitLabel={modalData?.cta || 'Submit'}
+        fields={projectModalFields}
+        initialValues={modalInitialValues}
+      />
     </div>
   );
 }
