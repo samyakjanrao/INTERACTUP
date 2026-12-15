@@ -66,8 +66,8 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
       setIsSkipping(fastSkip);
       setPhase('curtain');
 
-      const liftDelay = fastSkip ? 240 : 450; // ~3.20s in normal timeline (2.75 + 0.45)
-      const totalLiftMs = fastSkip ? 760 : 1120; // ~3.87s in normal timeline (2.75 + 0.27 + 0.85)
+      const liftDelay = fastSkip ? 220 : 450; // ~3.20s in normal timeline (2.75 + 0.45)
+      const totalLiftMs = fastSkip ? 680 : 1120; // ~3.87s in normal timeline (2.75 + 0.27 + 0.85)
 
       const tMid = setTimeout(() => {
         if (!liftedRef.current) {
@@ -94,13 +94,17 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
       liftedRef.current = true;
       document.body.style.overflow = '';
       onCurtainLift?.();
-    }, 900);
+    }, 1050);
     const tDone = setTimeout(() => {
       triggerFinish();
-    }, 1250);
+    }, 1200);
+    const tFailSafe = setTimeout(() => {
+      triggerFinish();
+    }, 6000);
     return () => {
       clearTimeout(tLift);
       clearTimeout(tDone);
+      clearTimeout(tFailSafe);
       document.body.style.overflow = '';
     };
   }, [prefersReducedMotion, onCurtainLift, triggerFinish]);
@@ -164,7 +168,8 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
         key="intro-reduced"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        exit={{ opacity: 0, transition: { duration: 0.35 } }}
+        exit={{ opacity: 0, transition: { duration: 0.45, ease: 'easeOut' } }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
         className="fixed inset-0 z-[100] bg-[#060911] flex flex-col items-center justify-center px-6"
         role="status"
         aria-label="Loading InteractUp"
@@ -230,19 +235,23 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
       >
         {/* Phase A: Readable Kinetic Words (0.00s - 1.35s) */}
         {phase === 'words' && (
-          <div className="relative flex items-center justify-center overflow-hidden py-4 px-2">
+          <div
+            style={{ fontSize: 'clamp(64px, 14vw, 180px)' }}
+            className="relative w-full h-[1.2em] flex items-center justify-center overflow-clip"
+          >
             <AnimatePresence mode="sync">
               <motion.div
                 key={FLASH_WORDS[wordIdx].word}
-                initial={{ y: '100%', opacity: 0 }}
+                initial={{ y: '100%', opacity: 0.9 }}
                 animate={{ y: '0%', opacity: 1 }}
-                exit={{ y: '-100%', opacity: 0 }}
+                exit={{ y: '-100%', opacity: 0.9 }}
                 transition={{ duration: 0.42, ease: [0.76, 0, 0.24, 1] }}
-                style={{ fontSize: 'clamp(64px, 14vw, 180px)' }}
-                className="font-display font-extrabold tracking-[-0.04em] leading-none text-[#F8FAFC] uppercase whitespace-nowrap"
+                className="absolute inset-0 flex items-center justify-center font-display font-extrabold tracking-[-0.04em] leading-none text-[#F8FAFC] uppercase whitespace-nowrap will-change-transform"
               >
-                {FLASH_WORDS[wordIdx].word}
-                <span style={{ color: FLASH_WORDS[wordIdx].dotColor }}>.</span>
+                <span>
+                  {FLASH_WORDS[wordIdx].word}
+                  <span style={{ color: FLASH_WORDS[wordIdx].dotColor }}>.</span>
+                </span>
               </motion.div>
             </AnimatePresence>
           </div>
@@ -379,8 +388,8 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
         <div className="fixed bottom-0 inset-x-0 h-[1px] bg-white/10 pointer-events-none">
           <motion.div
             initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ duration: 3.7, ease: 'linear' }}
+            animate={{ scaleX: isCurtainLifting ? 1 : 1 }}
+            transition={{ duration: isSkipping ? 0.45 : 3.87, ease: 'linear' }}
             style={{
               transformOrigin: 'left',
               background: 'linear-gradient(90deg, #FF5A36 0%, #3B82F6 35%, #10B981 70%, #F59E0B 100%)',
