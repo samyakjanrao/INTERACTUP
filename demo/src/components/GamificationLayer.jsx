@@ -210,7 +210,7 @@ export default function GamificationLayer() {
   }, [prefersReducedMotion]);
 
   return (
-    <div className="fixed inset-0 z-[90] pointer-events-none" aria-live="polite">
+    <div className="fixed inset-0 z-[120] pointer-events-none" aria-live="polite">
       {/* Subtle Rank-Up Edge Screen Glow */}
       <AnimatePresence>
         {rankEdgeGlow && !prefersReducedMotion && (

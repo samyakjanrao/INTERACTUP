@@ -265,6 +265,7 @@ const DEFAULT_V2 = () => ({
   dailyCompleted: [],
   dailyBonusAwarded: false,
   stageEntryAwarded: false,
+  stagePassAwardDate: null,
   comboCount: 0,
   comboExpiresAt: 0,
 });
@@ -293,6 +294,7 @@ function readV2State() {
         : [],
     dailyBonusAwarded: isNewDay ? false : Boolean(saved.dailyBonusAwarded),
     stageEntryAwarded: Boolean(saved.stageEntryAwarded),
+    stagePassAwardDate: typeof saved.stagePassAwardDate === 'string' ? saved.stagePassAwardDate : null,
     comboCount: comboAlive ? Number(saved.comboCount) || 0 : 0,
     comboExpiresAt: comboAlive ? Number(saved.comboExpiresAt) || 0 : 0,
   };
@@ -354,6 +356,29 @@ export function getComboMultiplier(comboCount) {
   return 1;
 }
 
+let activeStagePassQuest = null;
+
+export function setStagePassQuest(goalMeta) {
+  if (!goalMeta || !goalMeta.goal) {
+    activeStagePassQuest = null;
+  } else {
+    activeStagePassQuest = {
+      id: goalMeta.goal.questId || 'dq_fillers',
+      label: `Try ${goalMeta.goal.featureName}`,
+      tab: goalMeta.goal.tab,
+      payload: goalMeta.goal.payload || {},
+    };
+  }
+  notifyPassportUpdate();
+}
+
+function getEffectiveDailyQuests(dateKey) {
+  const base = getDailyQuestsForDate(dateKey);
+  if (!activeStagePassQuest) return base;
+  const filtered = base.filter((q) => q.id !== activeStagePassQuest.id);
+  return [activeStagePassQuest, ...filtered].slice(0, 3);
+}
+
 function buildSnapshot() {
   if (typeof window === 'undefined') {
     return {
@@ -397,7 +422,7 @@ function buildSnapshot() {
     streakDays: v2.streakDays,
     streakCount: computeStreakCount(v2.streakDays),
     last7Days,
-    dailyQuests: getDailyQuestsForDate(v2.dailyDate),
+    dailyQuests: getEffectiveDailyQuests(v2.dailyDate),
     dailyCompleted: v2.dailyCompleted,
     dailyBonusAwarded: v2.dailyBonusAwarded,
     stageEntryAwarded: v2.stageEntryAwarded,
@@ -537,7 +562,7 @@ export function awardXP(baseAmount, reason = 'Activity', source = null, opts = {
 
 export function completeQuest(questId, source = null) {
   const v2 = readV2State();
-  const todayQuests = getDailyQuestsForDate(v2.dailyDate);
+  const todayQuests = getEffectiveDailyQuests(v2.dailyDate);
   const matching = todayQuests.find((q) => q.id === questId);
   if (!matching || v2.dailyCompleted.includes(questId)) {
     return false;
@@ -614,6 +639,22 @@ export function awardStageEntryBonus() {
   writeV2State(v2);
   notifyPassportUpdate();
   awardXP(25, 'Stage Entry Bonus', null, { color: '#FF5A36' });
+  return true;
+}
+
+export function awardStagePassBonus(pillarColor = '#FF5A36', sourceEl = null) {
+  const today = getTodayKey();
+  const dailyKey = `interactup:stagepass:xp:${today}`;
+  const alreadyFromKey = safeStorageGet(dailyKey) === '1';
+  const v2 = readV2State();
+  if (alreadyFromKey || v2.stagePassAwardDate === today) {
+    return false;
+  }
+  safeStorageSet(dailyKey, '1');
+  v2.stagePassAwardDate = today;
+  writeV2State(v2);
+  notifyPassportUpdate();
+  awardXP(20, 'Stage Pass Ready', sourceEl, { color: pillarColor, skipCombo: true });
   return true;
 }
 

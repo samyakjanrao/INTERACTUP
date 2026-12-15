@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import IntroLoader from './components/IntroLoader';
+import OnboardingGate from './components/OnboardingGate';
 import StageBackground from './components/StageBackground';
 import GamificationLayer from './components/GamificationLayer';
 import Navbar from './components/Navbar';
@@ -11,11 +12,11 @@ import ProjectsHub from './pages/ProjectsHub';
 import CommunityHub from './pages/CommunityHub';
 import PartnersImpact from './pages/PartnersImpact';
 import { NAV_TABS } from './data/interactupData';
+import { StagePassProvider, useStagePass } from './context/StagePassContext';
 import { loadSpeakingProfile, recordBoothAttempt } from './components/ui/speakingProfile';
 import {
   installPassportStorageBridge,
   notifyPassportUpdate,
-  awardStageEntryBonus,
   stampTab,
 } from './utils/passportStore';
 
@@ -47,21 +48,38 @@ const PILLAR_RGB_BY_TAB = {
   partners: '16, 185, 129',
 };
 
-export default function App() {
-  const [showIntro, setShowIntro] = useState(true);
-  const [introComplete, setIntroComplete] = useState(false);
+function AppShell({ phase, setPhase, showIntro, setShowIntro }) {
+  const { clearPass } = useStagePass();
   const [activeTab, setActiveTab] = useState(getTabFromHash);
   const [homeAudience, setHomeAudience] = useState('students');
   const [isDark, setIsDark] = useState(getInitialDarkTheme);
   const [navPayload, setNavPayload] = useState({});
   const [speakingProfile, setSpeakingProfile] = useState(() => loadSpeakingProfile());
   const [pendingBoothTopic, setPendingBoothTopic] = useState(null);
+  const [passportPopSignal, setPassportPopSignal] = useState(0);
   const skipNextAutoScrollRef = useRef(false);
   const mainRef = useRef(null);
+  const pillPopTimerRef = useRef(null);
+
+  const appRevealed = phase === 'app';
 
   useEffect(() => {
     installPassportStorageBridge();
+    return () => {
+      if (pillPopTimerRef.current) clearTimeout(pillPopTimerRef.current);
+    };
   }, []);
+
+  useEffect(() => {
+    if (phase === 'app' && !showIntro) {
+      document.body.style.overflow = '';
+    } else if (phase === 'gate') {
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      if (phase === 'app') document.body.style.overflow = '';
+    };
+  }, [phase, showIntro]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -150,31 +168,58 @@ export default function App() {
   }, []);
 
   const handleCurtainLift = useCallback(() => {
-    setIntroComplete(true);
-    awardStageEntryBonus();
-  }, []);
+    setPhase((prev) => (prev === 'intro' ? 'gate' : prev));
+  }, [setPhase]);
 
   useEffect(() => {
-    if (!introComplete) return undefined;
+    if (!appRevealed) return undefined;
     const t = setTimeout(() => {
       stampTab(activeTab);
     }, 350);
     return () => clearTimeout(t);
-  }, [introComplete, activeTab]);
+  }, [appRevealed, activeTab]);
 
   const handleIntroFinish = useCallback(() => {
-    setIntroComplete(true);
     setShowIntro(false);
-  }, []);
+    setPhase((prev) => (prev === 'intro' ? 'gate' : prev));
+  }, [setPhase]);
 
   const handleIntroUnmounted = useCallback(() => {
-    mainRef.current?.focus({ preventScroll: true });
+    // Gate manages its own focus when revealed
   }, []);
 
+  const handleGateComplete = useCallback(
+    (roleId) => {
+      setHomeAudience(roleId);
+      setActiveTab('home');
+      if (window.location.hash !== '#home') {
+        window.location.hash = 'home';
+      }
+      setNavPayload({ audience: roleId, _ts: Date.now() });
+      setPhase('app');
+      if (pillPopTimerRef.current) clearTimeout(pillPopTimerRef.current);
+      pillPopTimerRef.current = setTimeout(() => {
+        setPassportPopSignal((n) => n + 1);
+      }, 500);
+    },
+    [setPhase]
+  );
+
+  const handleGateSkip = useCallback(() => {
+    clearPass({ preserveLast: true });
+    setHomeAudience('students');
+    setActiveTab('home');
+    if (window.location.hash !== '#home') {
+      window.location.hash = 'home';
+    }
+    setNavPayload({ audience: 'students', _ts: Date.now() });
+    setPhase('app');
+  }, [clearPass, setPhase]);
+
   const handleReplayIntro = useCallback(() => {
-    setIntroComplete(false);
+    setPhase('intro');
     setShowIntro(true);
-  }, []);
+  }, [setPhase]);
 
   const activePillarRgb =
     activeTab === 'home'
@@ -201,13 +246,25 @@ export default function App() {
           )}
         </AnimatePresence>
 
+        {/* 2-Step Post-Intro Stage Pass Gate (mounted beneath loader for gapless reveal) */}
+        <AnimatePresence>
+          {(phase === 'intro' || phase === 'gate') && (
+            <OnboardingGate
+              key="stage-pass-gate"
+              isActive={phase === 'gate'}
+              onComplete={handleGateComplete}
+              onSkip={handleGateSkip}
+            />
+          )}
+        </AnimatePresence>
+
         {/* Main App Shell with gentle Curtain-Up scale reveal */}
         <motion.div
-          inert={!introComplete ? true : undefined}
-          aria-hidden={!introComplete}
+          inert={!appRevealed ? true : undefined}
+          aria-hidden={!appRevealed}
           animate={{
-            scale: introComplete ? 1 : 0.97,
-            opacity: introComplete ? 1 : 0.65,
+            scale: appRevealed ? 1 : 0.97,
+            opacity: appRevealed ? 1 : 0.65,
           }}
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
           className="relative z-0 min-h-screen flex flex-col origin-top"
@@ -217,8 +274,9 @@ export default function App() {
             onSelectTab={(tabId, payload) => handleNavigate(tabId, payload)}
             isDark={isDark}
             onToggleTheme={handleToggleTheme}
-            introComplete={introComplete}
+            introComplete={appRevealed}
             onReplayIntro={handleReplayIntro}
+            passportPopSignal={passportPopSignal}
           />
 
           <main id="main-content" tabIndex={-1} ref={mainRef} className="flex-1 outline-none">
@@ -235,7 +293,7 @@ export default function App() {
                     onNavigate={handleNavigate}
                     initialAudience={navPayload.audience || null}
                     navTimestamp={navPayload._ts}
-                    introComplete={introComplete}
+                    introComplete={appRevealed}
                     onAudienceChange={setHomeAudience}
                   />
                 )}
@@ -272,5 +330,26 @@ export default function App() {
         </motion.div>
       </div>
     </MotionConfig>
+  );
+}
+
+export default function App() {
+  const [phase, setPhase] = useState('intro');
+  const [showIntro, setShowIntro] = useState(true);
+
+  const handleOpenGate = useCallback(() => {
+    setShowIntro(false);
+    setPhase('gate');
+  }, []);
+
+  return (
+    <StagePassProvider onOpenGate={handleOpenGate}>
+      <AppShell
+        phase={phase}
+        setPhase={setPhase}
+        showIntro={showIntro}
+        setShowIntro={setShowIntro}
+      />
+    </StagePassProvider>
   );
 }

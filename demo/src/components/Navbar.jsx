@@ -30,9 +30,11 @@ import {
   RotateCcw,
   Zap,
   Target,
+  Ticket,
 } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { NAV_TABS } from '../data/interactupData';
+import { useStagePass } from '../context/StagePassContext';
 import {
   CROSS_SITE_BADGES,
   ALL_TAB_STAMPS,
@@ -192,6 +194,15 @@ const COMMAND_DESTINATIONS = [
     color: '#10B981',
   },
   {
+    id: 'cmd-replay-stage-pass',
+    title: 'Replay Stage Pass',
+    section: 'Actions',
+    keywords: 'replay stage pass role goal onboarding gate switch',
+    action: 'replayStagePass',
+    Icon: Ticket,
+    color: '#F59E0B',
+  },
+  {
     id: 'cmd-replay-intro',
     title: 'Replay Opening Sequence',
     section: 'Actions',
@@ -218,8 +229,10 @@ export default function Navbar({
   onToggleTheme,
   introComplete = true,
   onReplayIntro,
+  passportPopSignal = 0,
 }) {
   const prefersReducedMotion = useReducedMotion();
+  const { passMeta, openGate } = useStagePass();
   const passport = useSyncExternalStore(subscribePassport, getPassportSnapshot);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -258,6 +271,14 @@ export default function Navbar({
       if (raf) cancelAnimationFrame(raf);
     };
   }, [passport.totalXp]);
+
+  // Delayed pill pop after Stage Pass gate exits
+  useEffect(() => {
+    if (!passportPopSignal) return undefined;
+    setPillPop(true);
+    const t = setTimeout(() => setPillPop(false), 600);
+    return () => clearTimeout(t);
+  }, [passportPopSignal]);
 
   // Combo countdown indicator while multiplier > 1
   useEffect(() => {
@@ -334,6 +355,10 @@ export default function Navbar({
     (item) => {
       if (!item) return;
       setCmdOpen(false);
+      if (item.action === 'replayStagePass') {
+        openGate();
+        return;
+      }
       if (item.action === 'replayIntro') {
         onReplayIntro?.();
         return;
@@ -344,7 +369,7 @@ export default function Navbar({
       }
       onSelectTab(item.tab, item.payload || {});
     },
-    [onSelectTab, onReplayIntro, onToggleTheme]
+    [onSelectTab, onReplayIntro, onToggleTheme, openGate]
   );
 
   const handleCommandKeyDown = (e) => {
@@ -608,6 +633,23 @@ export default function Navbar({
                     <h2 className="font-display text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] mt-1">
                       {passport.rank.name}
                     </h2>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-mono-data text-[#475569] dark:text-[#94A3B8]">
+                        {passMeta
+                          ? `${passMeta.role.shortLabel} · ${passMeta.goal.label}`
+                          : 'No Stage Pass active'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrawerOpen(false);
+                          openGate();
+                        }}
+                        className="font-mono-data text-[11px] font-bold text-[#FF5A36] hover:underline"
+                      >
+                        Replay Stage Pass
+                      </button>
+                    </div>
                   </div>
                   <button
                     type="button"

@@ -32,6 +32,7 @@ import {
 import useSmoothProgress from '../hooks/useSmoothProgress';
 import Modal from '../components/ui/Modal';
 import HiddenSpark from '../components/HiddenSpark';
+import { useStagePass, GoalNudgeTag } from '../context/StagePassContext';
 import * as interactupData from '../data/interactupData';
 
 // === DEVELOPER 1 WORKSPACE ===
@@ -835,11 +836,21 @@ export default function Home({
   introComplete = true,
   onAudienceChange,
 }) {
+  const { role: passRole, passMeta, clearPass, openGate } = useStagePass();
+
   // Active Audience Mode
   const [activeAudience, setActiveAudience] = useState(
-    () => (initialAudience && AUDIENCE_THEMES[initialAudience] ? initialAudience : 'students')
+    () =>
+      (passRole && AUDIENCE_THEMES[passRole] ? passRole : null) ||
+      (initialAudience && AUDIENCE_THEMES[initialAudience] ? initialAudience : 'students')
   );
   const theme = AUDIENCE_THEMES[activeAudience] || AUDIENCE_THEMES.students;
+
+  useEffect(() => {
+    if (passRole && AUDIENCE_THEMES[passRole]) {
+      setActiveAudience(passRole);
+    }
+  }, [passRole]);
 
   useEffect(() => {
     if (initialAudience && AUDIENCE_THEMES[initialAudience]) {
@@ -1390,6 +1401,71 @@ export default function Home({
             ))}
           </motion.div>
 
+          {/* Personalized Stage Pass Focus Pill */}
+          {passMeta && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="mt-4 inline-flex flex-wrap items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] text-xs"
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: passMeta.role.accent }}
+              />
+              {activeAudience === passRole ? (
+                <>
+                  <span className="font-mono-data font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    Tailored for {passMeta.role.label} &middot; Focus:{' '}
+                    <span style={{ color: passMeta.role.accent }}>{passMeta.goal.label}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo(passMeta.goal.tab, passMeta.goal.payload)}
+                    style={{
+                      backgroundColor: passMeta.role.accent,
+                      color: '#0B0F1A',
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-mono-data text-[11px] font-bold hover:opacity-90 transition-opacity"
+                  >
+                    <span>Start here</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                  <span className="text-[#CBD5E1] dark:text-white/15">|</span>
+                  <button
+                    type="button"
+                    onClick={() => clearPass()}
+                    className="font-mono-data text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
+                  >
+                    Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openGate()}
+                    className="font-mono-data text-[11px] font-semibold hover:underline"
+                    style={{ color: passMeta.role.accent }}
+                  >
+                    Switch Pass
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="font-mono-data font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                    Viewing {theme.label}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveAudience(passRole)}
+                    className="font-mono-data text-[11px] font-bold hover:underline"
+                    style={{ color: passMeta.role.accent }}
+                  >
+                    Back to my pass
+                  </button>
+                </>
+              )}
+            </motion.div>
+          )}
+
           {/* 4 Prominent Audience Switcher Buttons (Staggered Spring Reveal) */}
           <div className="mt-8">
             <LayoutGroup id="home-audience-switcher">
@@ -1537,9 +1613,20 @@ export default function Home({
                     <div className="lg:col-span-6 rounded-3xl bg-[#F5F7FB] dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-7 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
-                          <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#F8FAFC]">
-                            Zap the Filler Words (10s Drill)
-                          </span>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#F8FAFC]">
+                              Zap the Filler Words (10s Drill)
+                            </span>
+                            <GoalNudgeTag
+                              featureId="zap-fillers"
+                              onStartHere={() =>
+                                navigateTo('practice', {
+                                  subTab: 'booth',
+                                  focusId: 'speak-booth-panel',
+                                })
+                              }
+                            />
+                          </div>
                           <span className="font-mono-data text-xs font-semibold text-[#B83214] dark:text-[#FF8A70]">
                             {FILLER_TOKENS.length - clearedFillers.length} left
                           </span>
@@ -1823,9 +1910,12 @@ export default function Home({
                     <div className="lg:col-span-5 rounded-3xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-7 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
-                          <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#7EA6FF]">
-                            Your Campus Chapter Blueprint
-                          </span>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#7EA6FF]">
+                              Your Campus Chapter Blueprint
+                            </span>
+                            <GoalNudgeTag featureId="chapter-builder" />
+                          </div>
                           <span className="font-mono-data text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EFF6FF] dark:bg-[#3B82F6]/20 text-[#1D4ED8] dark:text-[#7EA6FF]">
                             {selectedPerks.length}/7
                           </span>
@@ -1945,9 +2035,12 @@ export default function Home({
                     {/* Left: UNIQUE FEATURE 3 — Interactive Pan-India SVG City Pulse Map */}
                     <div className="lg:col-span-5 rounded-3xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-5 sm:p-6">
                       <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#047857] dark:text-[#34D399]">
-                          Pan-India Execution Map
-                        </span>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#047857] dark:text-[#34D399]">
+                            Pan-India Execution Map
+                          </span>
+                          <GoalNudgeTag featureId="city-pulse-map" />
+                        </div>
                         <span className="font-mono-data text-[11px] text-[#475569] dark:text-[#94A3B8]">
                           Click any city pin (+10 XP)
                         </span>
@@ -2340,9 +2433,21 @@ export default function Home({
                   <Scale className="w-4 h-4" />
                 </span>
                 <div>
-                  <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#F8FAFC] block">
-                    Pick a Side &middot; Live Debate Poll
-                  </span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#F8FAFC] block">
+                      Pick a Side &middot; Live Debate Poll
+                    </span>
+                    <GoalNudgeTag
+                      featureId="debate-poll"
+                      onStartHere={() =>
+                        navigateTo('practice', {
+                          subTab: 'booth',
+                          prompt: currentPoll.prompt,
+                          focusId: 'speak-booth-panel',
+                        })
+                      }
+                    />
+                  </div>
                   <span className="font-mono-data text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     {currentPoll.tag} &bull; Topic {pollIdx + 1}/{DEBATE_POLLS.length}
                   </span>

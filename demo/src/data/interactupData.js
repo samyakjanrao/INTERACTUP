@@ -928,3 +928,232 @@ export const FAQS = [
       'Open the Partners & Impact tab and submit the Request Partner Chapter form (or corporate brief). Our national committee responds within 48 hours with a tailored campus competition calendar or city audit deployment plan.',
   },
 ];
+
+// ===========================================================================
+// STAGE PASS GATE & DYNAMIC HEADLINE MAPS
+// ===========================================================================
+export const HERO_HEADLINES = {
+  students: {
+    line1: 'Drop the script.',
+    line2: 'Own every room.',
+    accent: '#FF5A36',
+  },
+  colleges: {
+    line1: 'Turn campus potential',
+    line2: 'into pan-India proof.',
+    accent: '#3B82F6',
+  },
+  companies: {
+    line1: 'Vetted youth cohorts',
+    line2: 'across 45+ Indian cities.',
+    accent: '#10B981',
+  },
+  communities: {
+    line1: 'Test raw ideas',
+    line2: 'on a live national stage.',
+    accent: '#F59E0B',
+  },
+  universal: {
+    line1: 'One free stage.',
+    line2: 'Four ways to build real momentum.',
+    accent: '#FF5A36',
+  },
+};
+
+export const STAGE_PASS_ROLES = [
+  {
+    id: 'students',
+    label: 'Students & Young Pros',
+    shortLabel: 'Students',
+    quote: 'Speak better, build proof, find my circle',
+    accent: '#FF5A36',
+    rgb: '255, 90, 54',
+    iconName: 'GraduationCap',
+    goals: [
+      {
+        id: 'Conquer Stage Fear',
+        label: 'Conquer Stage Fear',
+        featureId: 'zap-fillers',
+        featureName: 'Speak Booth / Zap the Filler Words',
+        questId: 'dq_fillers',
+        tab: 'practice',
+        payload: { subTab: 'booth', focusId: 'speak-booth-panel' },
+      },
+      {
+        id: 'Join a Pan-India Audit',
+        label: 'Join a Pan-India Audit',
+        featureId: 'mystery-audit',
+        featureName: 'Mystery Audit Simulator',
+        questId: 'dq_audit',
+        tab: 'projects',
+        payload: { subTab: 'live', focusId: 'live-projects-panel' },
+      },
+      {
+        id: 'Prep for Placements & GD',
+        label: 'Prep for Placements & GD',
+        featureId: 'debate-poll',
+        featureName: 'Pick a Side Debate Poll',
+        questId: 'dq_fillers',
+        tab: 'home',
+        payload: { audience: 'students', focusId: 'beat-debate' },
+      },
+      {
+        id: 'Explore 13+ Clubs',
+        label: 'Explore 13+ Clubs',
+        featureId: 'ecosystems-stack',
+        featureName: 'Ecosystems Stack Builder',
+        questId: 'dq_stack',
+        tab: 'community',
+        payload: { subTab: 'ecosystems' },
+      },
+    ],
+  },
+  {
+    id: 'colleges',
+    label: 'Colleges & Institutions',
+    shortLabel: 'Colleges',
+    quote: 'Bring chapters, audits & immersion to campus',
+    accent: '#3B82F6',
+    rgb: '59, 130, 246',
+    iconName: 'Landmark',
+    goals: [
+      {
+        id: 'Launch an Official Chapter',
+        label: 'Launch an Official Chapter',
+        featureId: 'chapter-builder',
+        featureName: 'Campus Chapter Builder',
+        questId: 'dq_campus',
+        tab: 'home',
+        payload: { audience: 'colleges', focusId: 'beat-workspaces' },
+      },
+      {
+        id: 'Host On-Campus Audits',
+        label: 'Host On-Campus Audits',
+        featureId: 'mystery-audit',
+        featureName: 'Mystery Audit Simulator',
+        questId: 'dq_audit',
+        tab: 'projects',
+        payload: { subTab: 'live', focusId: 'live-projects-panel' },
+      },
+      {
+        id: 'New Delhi Immersion Delegation',
+        label: 'New Delhi Immersion Delegation',
+        featureId: 'delhi-immersion',
+        featureName: 'New Delhi Immersion',
+        questId: 'dq_campus',
+        tab: 'community',
+        payload: { subTab: 'immersion' },
+      },
+      {
+        id: 'View Impact Proof',
+        label: 'View Impact Proof',
+        featureId: 'campus-roi',
+        featureName: 'Campus ROI Calculator',
+        questId: 'dq_campus',
+        tab: 'partners',
+        payload: { subTab: 'chapters' },
+      },
+    ],
+  },
+  {
+    id: 'companies',
+    label: 'Companies & Brands',
+    shortLabel: 'Companies',
+    quote: 'Run pan-India audits & youth campaigns',
+    accent: '#10B981',
+    rgb: '16, 185, 129',
+    iconName: 'Building2',
+    goals: [
+      {
+        id: 'Run Mystery / Stock Audits',
+        label: 'Run Mystery / Stock Audits',
+        featureId: 'mystery-audit',
+        featureName: 'Mystery Audit Simulator',
+        questId: 'dq_audit',
+        tab: 'projects',
+        payload: { subTab: 'live', focusId: 'live-projects-panel' },
+      },
+      {
+        id: 'Youth Market Research',
+        label: 'Youth Market Research',
+        featureId: 'city-pulse-map',
+        featureName: 'City Pulse Map',
+        questId: 'dq_audit',
+        tab: 'home',
+        payload: { audience: 'companies', focusId: 'beat-workspaces' },
+      },
+      {
+        id: 'Campus Brand Activations',
+        label: 'Campus Brand Activations',
+        featureId: 'event-gallery',
+        featureName: 'Event Gallery Breakdown',
+        questId: 'dq_stack',
+        tab: 'community',
+        payload: { subTab: 'gallery' },
+      },
+      {
+        id: 'Sponsor a National Clash',
+        label: 'Sponsor a National Clash',
+        featureId: 'brand-partners',
+        featureName: 'Brand Collabs & Sponsorships',
+        questId: 'dq_campus',
+        tab: 'partners',
+        payload: { subTab: 'brands' },
+      },
+    ],
+  },
+  {
+    id: 'communities',
+    label: 'Communities & Entrepreneurs',
+    shortLabel: 'Communities',
+    quote: 'Pitch raw ideas, compete & network',
+    accent: '#F59E0B',
+    rgb: '245, 158, 11',
+    iconName: 'Rocket',
+    goals: [
+      {
+        id: 'Stress-Test My Startup Pitch',
+        label: 'Stress-Test My Startup Pitch',
+        featureId: 'pitch-pacer',
+        featureName: '60s Pitch Pacer',
+        questId: 'dq_pitch',
+        tab: 'projects',
+        payload: { subTab: 'startup', focusId: 'pitch-timer-panel' },
+      },
+      {
+        id: "Join This Week's Debate",
+        label: "Join This Week's Debate",
+        featureId: 'debate-poll',
+        featureName: 'Pick a Side Debate Poll',
+        questId: 'dq_booth',
+        tab: 'home',
+        payload: { audience: 'communities', focusId: 'beat-debate' },
+      },
+      {
+        id: 'Find a Wellness / Peer Circle',
+        label: 'Find a Wellness / Peer Circle',
+        featureId: 'circle-matches',
+        featureName: 'Circle Matches',
+        questId: 'dq_booth',
+        tab: 'practice',
+        payload: { subTab: 'matches' },
+      },
+      {
+        id: 'Test an Early Prototype',
+        label: 'Test an Early Prototype',
+        featureId: 'projects-hub',
+        featureName: 'Projects Hub',
+        questId: 'dq_pitch',
+        tab: 'projects',
+        payload: { subTab: 'startup' },
+      },
+    ],
+  },
+];
+
+export function findStagePassGoalMeta(roleId, goalId) {
+  const role = STAGE_PASS_ROLES.find((r) => r.id === roleId);
+  if (!role) return null;
+  const goal = role.goals.find((g) => g.id === goalId);
+  return goal ? { role, goal } : null;
+}
