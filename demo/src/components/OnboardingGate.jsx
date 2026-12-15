@@ -33,6 +33,7 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
   const roleCardRefs = useRef([]);
   const goalCardRefs = useRef([]);
   const completeTimerRef = useRef(null);
+  const focusTimerRef = useRef(null);
   const completedRef = useRef(false);
 
   const selectedRole = STAGE_PASS_ROLES.find((r) => r.id === selectedRoleId) || null;
@@ -67,12 +68,16 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
     };
   }, [isActive]);
 
-  // Clear completion timer on unmount
+  // Clear timers on unmount
   useEffect(() => {
     return () => {
       if (completeTimerRef.current) {
         clearTimeout(completeTimerRef.current);
         completeTimerRef.current = null;
+      }
+      if (focusTimerRef.current) {
+        clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = null;
       }
     };
   }, []);
@@ -81,7 +86,8 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
     if (completedRef.current) return;
     setSelectedRoleId(roleId);
     setStep(2);
-    setTimeout(() => {
+    if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+    focusTimerRef.current = setTimeout(() => {
       goalCardRefs.current[0]?.focus();
     }, 120);
   }, []);
@@ -117,7 +123,8 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
         e.preventDefault();
         if (step === 2) {
           setStep(1);
-          setTimeout(() => roleCardRefs.current[0]?.focus(), 60);
+          if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+          focusTimerRef.current = setTimeout(() => roleCardRefs.current[0]?.focus(), 60);
         } else {
           handleSkipAll();
         }
@@ -381,7 +388,8 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
                       type="button"
                       onClick={() => {
                         setStep(1);
-                        setTimeout(() => roleCardRefs.current[0]?.focus(), 60);
+                        if (focusTimerRef.current) clearTimeout(focusTimerRef.current);
+                        focusTimerRef.current = setTimeout(() => roleCardRefs.current[0]?.focus(), 60);
                       }}
                       className="min-h-[44px] inline-flex items-center gap-1.5 px-2.5 text-xs font-mono-data font-semibold text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
                     >
