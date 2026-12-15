@@ -144,6 +144,7 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
 
     return () => {
       clearAllTimers();
+      curtainStartedRef.current = false;
       document.body.style.overflow = '';
     };
   }, [prefersReducedMotion, startCurtainLift, triggerFinish, clearAllTimers]);

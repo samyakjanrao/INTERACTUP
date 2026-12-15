@@ -30,6 +30,8 @@ import {
   useReducedMotion,
 } from 'framer-motion';
 import useSmoothProgress from '../hooks/useSmoothProgress';
+import useStageBeat from '../hooks/useStageBeat';
+import StageSpine from '../components/StageSpine';
 import Modal from '../components/ui/Modal';
 import HiddenSpark from '../components/HiddenSpark';
 import { useStagePass, GoalNudgeTag } from '../context/StagePassContext';
@@ -517,6 +519,7 @@ function formatHMS(sec) {
 const WAVE_BASE_HEIGHTS = [0.32, 0.55, 0.4, 0.78, 0.52, 0.92, 0.65, 0.85, 0.48, 0.72, 0.42, 0.6];
 
 function StageWaveformRail({ stageIndex, scrollPct, accentColor }) {
+  const prefersReducedMotion = useReducedMotion();
   const stageMeta = [
     { label: 'Stage 1: Mic Shy', muted: true },
     { label: 'Stage 2: Finding Flow', muted: false },
@@ -546,12 +549,16 @@ function StageWaveformRail({ stageIndex, scrollPct, accentColor }) {
               return (
                 <motion.span
                   key={idx}
-                  animate={{
-                    height:
-                      stageIndex === 0
-                        ? [4, 7 + (idx % 3) * 2, 4]
-                        : [base * 14 * scale, Math.max(4, base * 8 * scale), base * 15 * scale],
-                  }}
+                  animate={
+                    prefersReducedMotion
+                      ? { height: Math.round(base * 12) }
+                      : {
+                          height:
+                            stageIndex === 0
+                              ? [4, 7 + (idx % 3) * 2, 4]
+                              : [base * 14 * scale, Math.max(4, base * 8 * scale), base * 15 * scale],
+                        }
+                  }
                   transition={{
                     repeat: Infinity,
                     duration: stageIndex === 0 ? 0.45 + (idx % 4) * 0.08 : 0.9 + (idx % 3) * 0.15,
@@ -582,12 +589,16 @@ function StageWaveformRail({ stageIndex, scrollPct, accentColor }) {
             return (
               <motion.span
                 key={idx}
-                animate={{
-                  height:
-                    stageIndex === 0
-                      ? [4, 8 + (idx % 3) * 2, 4]
-                      : [base * 18 * scale, Math.max(5, base * 10 * scale), base * 20 * scale],
-                }}
+                animate={
+                  prefersReducedMotion
+                    ? { height: Math.round(base * 16) }
+                    : {
+                        height:
+                          stageIndex === 0
+                            ? [4, 8 + (idx % 3) * 2, 4]
+                            : [base * 18 * scale, Math.max(5, base * 10 * scale), base * 20 * scale],
+                      }
+                }
                 transition={{
                   repeat: Infinity,
                   duration: stageIndex === 0 ? 0.4 + (idx % 4) * 0.08 : 0.85 + (idx % 3) * 0.15,
@@ -671,11 +682,16 @@ const HERO_STATS = [
 ];
 
 function CountUpMetric({ target, suffix, label, color }) {
+  const prefersReducedMotion = useReducedMotion();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.4 });
-  const [num, setNum] = useState(0);
+  const [num, setNum] = useState(prefersReducedMotion ? target : 0);
 
   useEffect(() => {
+    if (prefersReducedMotion) {
+      setNum(target);
+      return undefined;
+    }
     if (!inView) return undefined;
     let raf = null;
     const start = performance.now();
@@ -691,14 +707,14 @@ function CountUpMetric({ target, suffix, label, color }) {
     return () => {
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [inView, target]);
+  }, [inView, target, prefersReducedMotion]);
 
   return (
     <div
       ref={ref}
-      className="rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-5"
+      className="card-edge-sweep rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-5"
     >
-      <div className="font-mono-data text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
+      <div className="font-mono-data tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-tight">
         {new Intl.NumberFormat('en-US').format(num)}
         <span style={{ color }}>{suffix}</span>
       </div>
@@ -731,6 +747,9 @@ const SCROLL_SPY_CHAPTERS = [
   { id: 'beat-moments', label: 'Moments' },
   { id: 'beat-steps', label: 'Steps' },
 ];
+
+const SPINE_BEAT_IDS = SCROLL_SPY_CHAPTERS.map((c) => c.id);
+const AMBIENT_BEAT_IDS = ['beat-hero', 'beat-debate', 'beat-transform', 'beat-closing'];
 
 const MANIFESTO_WORDS =
   'Most platforms hand out certificates. InteractUp hands you a mic, a pan-India audit, and a stage across 45+ campuses.'.split(
@@ -769,10 +788,11 @@ function SectionHeader({ index, eyebrow, title, description, accentColor, align 
 }
 
 function MaskedHeading({ children, className = '', delay = 0 }) {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <div className="overflow-hidden">
       <motion.h2
-        initial={{ y: '100%', opacity: 0 }}
+        initial={prefersReducedMotion ? { opacity: 0 } : { y: '100%', opacity: 0 }}
         whileInView={{ y: '0%', opacity: 1 }}
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: 0.52, delay, ease: [0.22, 1, 0.36, 1] }}
@@ -807,7 +827,7 @@ function ScrollSpyRail({ activeId, accentColor }) {
   return (
     <nav
       aria-label="Page section chapters"
-      className="hidden xl:flex fixed left-5 top-1/2 -translate-y-1/2 z-30 flex-col gap-3"
+      className="hidden xl:flex fixed left-3 top-1/2 -translate-y-1/2 max-h-[50vh] z-30 flex-col justify-center gap-2.5"
     >
       {SCROLL_SPY_CHAPTERS.map((ch) => {
         const isActive = activeId === ch.id;
@@ -908,10 +928,65 @@ export default function Home({
   );
 
   // Scroll Progress + Waveform Stage State
+  const storyboardRef = useRef(null);
   const { scrollYProgress, smoothProgress } = useSmoothProgress();
   const [scrollStage, setScrollStage] = useState(0);
   const [scrollPct, setScrollPct] = useState(0);
   const tabRefs = useRef([]);
+
+  // Track desktop lg+ for opposing split-slide (vertical fallback on mobile)
+  const [isDesktopLg, setIsDesktopLg] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e) => setIsDesktopLg(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Scroll-synced ambient hue shift via custom event (zero React re-renders)
+  const handleAmbientBeat = useCallback((beatId) => {
+    window.dispatchEvent(new CustomEvent('interactup:stage-beat', { detail: beatId }));
+  }, []);
+  useStageBeat(AMBIENT_BEAT_IDS, handleAmbientBeat);
+
+  // Transition 1: 3D Perspective Tilt-In on Main Audience Workspace Container
+  const workspaceTiltRef = useRef(null);
+  const { smoothProgress: tiltProgress } = useSmoothProgress({
+    target: workspaceTiltRef,
+    offset: ['start end', 'start 0.4'],
+  });
+  const tiltRotateX = useTransform(tiltProgress, [0, 1], [7, 0]);
+  const tiltScale = useTransform(tiltProgress, [0, 1], [0.97, 1]);
+  const [tiltSettled, setTiltSettled] = useState(Boolean(prefersReducedMotion));
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setTiltSettled(true);
+      return undefined;
+    }
+    return tiltProgress.on('change', (v) => {
+      setTiltSettled(v >= 0.985);
+    });
+  }, [tiltProgress, prefersReducedMotion]);
+
+  // Smooth height animation when swapping Audience Workspaces
+  const wsMeasureRef = useRef(null);
+  const [wsHeight, setWsHeight] = useState(null);
+  useEffect(() => {
+    const el = wsMeasureRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const updateHeight = () => {
+      const h = el.getBoundingClientRect().height;
+      if (h > 0) setWsHeight(Math.round(h));
+    };
+    updateHeight();
+    const ro = new ResizeObserver(updateHeight);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [activeAudience]);
 
   useEffect(() => {
     return smoothProgress.on('change', (val) => {
@@ -1313,7 +1388,15 @@ export default function Home({
       </div>
 
       {/* Main Storyboard Wrapper */}
-      <div className="relative z-10 space-y-24 md:space-y-32 pb-24">
+      <div ref={storyboardRef} className="relative z-10 space-y-24 md:space-y-32 pb-24">
+        {/* Scroll-Drawn Vertical Stage Spine (xl+ left content gutter) */}
+        <StageSpine
+          containerRef={storyboardRef}
+          beatIds={SPINE_BEAT_IDS}
+          smoothProgress={smoothProgress}
+          accentColor={theme.accent}
+          activeAudience={activeAudience}
+        />
         {/* ================================================================= */}
         {/* BEAT 1: REDESIGNED HERO & 4-AUDIENCE SWITCHER                     */}
         {/* ================================================================= */}
@@ -1325,7 +1408,7 @@ export default function Home({
             className="flex flex-wrap items-center justify-between gap-3 mb-7"
           >
             <motion.div
-              style={{ y: parallaxDown }}
+              style={{ y: prefersReducedMotion ? 0 : parallaxDown }}
               className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08]"
             >
               <span className="relative flex h-2.5 w-2.5 shrink-0">
@@ -1340,7 +1423,10 @@ export default function Home({
               </span>
             </motion.div>
 
-            <motion.div style={{ y: parallaxUp }} className="flex flex-wrap items-center gap-2">
+            <motion.div
+              style={{ y: prefersReducedMotion ? 0 : parallaxUp }}
+              className="flex flex-wrap items-center gap-2"
+            >
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.96 }}
@@ -1615,10 +1701,10 @@ export default function Home({
           {/* =============================================================== */}
           {/* BEAT 2: 4 COMPLETELY DISTINCT AUDIENCE WORKSPACES               */}
           {/* =============================================================== */}
-          <motion.div
+          <div
             id="beat-workspaces"
-            layout
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            ref={workspaceTiltRef}
+            style={{ perspective: prefersReducedMotion ? undefined : 1200 }}
             className="scroll-mt-24 mt-8"
           >
             <div className="flex items-center justify-between gap-3 mb-3 px-1">
@@ -1637,16 +1723,37 @@ export default function Home({
                 Use Left / Right arrows to switch modes
               </span>
             </div>
-            <AnimatePresence mode="wait">
+            <motion.div
+              style={
+                prefersReducedMotion || tiltSettled
+                  ? { transform: 'none' }
+                  : {
+                      rotateX: tiltRotateX,
+                      scale: tiltScale,
+                      transformOrigin: 'top center',
+                    }
+              }
+            >
+              <motion.div
+                animate={{ height: wsHeight || 'auto' }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
+                }
+                className="overflow-hidden rounded-3xl"
+              >
+                <div ref={wsMeasureRef}>
+                  <AnimatePresence mode="wait">
               {/* WORKSPACE A: Students & Young Professionals (Coral #FF5A36) */}
               {activeAudience === 'students' && (
                 <motion.div
                   key="ws-students"
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.24, ease: 'easeOut' }}
-                  className={`relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#FF5A36]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]`}
+                  className={`card-edge-sweep relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#FF5A36]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]`}
                   style={{ borderTop: '4px solid #FF5A36' }}
                 >
                   <div
@@ -1905,11 +2012,11 @@ export default function Home({
               {activeAudience === 'colleges' && (
                 <motion.div
                   key="ws-colleges"
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.24, ease: 'easeOut' }}
-                  className="relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#3B82F6]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]"
+                  className="card-edge-sweep relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#3B82F6]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]"
                   style={{ borderTop: '4px solid #3B82F6' }}
                 >
                   <div
@@ -2072,11 +2179,11 @@ export default function Home({
               {activeAudience === 'companies' && (
                 <motion.div
                   key="ws-companies"
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.24, ease: 'easeOut' }}
-                  className="relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#10B981]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]"
+                  className="card-edge-sweep relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#10B981]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]"
                   style={{ borderTop: '4px solid #10B981' }}
                 >
                   <div
@@ -2312,11 +2419,11 @@ export default function Home({
               {activeAudience === 'communities' && (
                 <motion.div
                   key="ws-communities"
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.24, ease: 'easeOut' }}
-                  className="relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#F59E0B]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]"
+                  className="card-edge-sweep relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#F59E0B]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]"
                   style={{ borderTop: '4px solid #F59E0B' }}
                 >
                   <div
@@ -2466,8 +2573,11 @@ export default function Home({
                   </div>
                 </motion.div>
               )}
-            </AnimatePresence>
-          </motion.div>
+                  </AnimatePresence>
+                </div>
+              </motion.div>
+            </motion.div>
+          </div>
         </section>
 
         {/* ================================================================= */}
@@ -2479,7 +2589,7 @@ export default function Home({
           className="scroll-mt-24 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32 text-center"
         >
           <motion.div
-            style={{ y: parallaxUp }}
+            style={{ y: prefersReducedMotion ? 0 : parallaxUp }}
             className="inline-flex items-center justify-center gap-2.5 mb-5"
           >
             <span className="font-mono-data text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] text-[#475569] dark:text-[#8B9AB1]">
@@ -2523,8 +2633,8 @@ export default function Home({
             initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-80px' }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="border-beam-card rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-10"
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="border-beam-card card-edge-sweep rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-10 shadow-[var(--card-shadow)]"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#E2E8F0] dark:border-white/[0.08]">
               <div className="flex items-center gap-2.5">
@@ -2695,8 +2805,20 @@ export default function Home({
             </span>
           </div>
 
-          <div
+          <motion.div
             ref={sliderBoxRef}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0.6, clipPath: 'inset(0 100% 0 0)' }
+            }
+            whileInView={
+              prefersReducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, clipPath: 'inset(0 0% 0 0)' }
+            }
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
             onPointerDown={(e) => {
               setIsDraggingSlider(true);
               updateSliderFromClientX(e.clientX, sliderBoxRef.current);
@@ -2771,7 +2893,7 @@ export default function Home({
               }}
               className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize"
             />
-          </div>
+          </motion.div>
         </section>
 
         {/* ================================================================= */}
@@ -2785,8 +2907,7 @@ export default function Home({
                 initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-80px' }}
-                whileHover={{ y: -3 }}
-                transition={{ duration: 0.4, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.6, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
               >
                 <CountUpMetric
                   target={c.target}
@@ -2819,15 +2940,13 @@ export default function Home({
 
             <div className="overflow-hidden">
               <motion.div
-                style={{ x: galleryX }}
+                style={{ x: prefersReducedMotion ? 0 : galleryX }}
                 className="flex gap-4 will-change-transform"
               >
                 {HALL_OF_MOMENTS.map((item) => (
-                  <motion.article
+                  <article
                     key={item.id}
-                    whileHover={{ y: -3 }}
-                    transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-                    className="w-[290px] sm:w-[340px] shrink-0 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-5 flex flex-col justify-between"
+                    className="card-edge-sweep w-[290px] sm:w-[340px] shrink-0 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-5 flex flex-col justify-between"
                     style={{ borderTop: `3px solid ${item.accent}` }}
                   >
                     <div>
@@ -2849,7 +2968,7 @@ export default function Home({
                     <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] mt-3 leading-relaxed">
                       {item.takeaway}
                     </p>
-                  </motion.article>
+                  </article>
                 ))}
               </motion.div>
             </div>
@@ -2887,8 +3006,9 @@ export default function Home({
               {MOMENTUM_STEPS.map((st, idx) => {
                 const topClass =
                   idx === 0 ? 'md:top-24' : idx === 1 ? 'md:top-28' : 'md:top-32';
-                const cardStyle =
-                  idx === 0
+                const cardStyle = prefersReducedMotion
+                  ? { borderLeft: `4px solid ${theme.accent}` }
+                  : idx === 0
                     ? { scale: card1Scale, opacity: card1Opacity, borderLeft: `4px solid ${theme.accent}` }
                     : idx === 1
                       ? { scale: card2Scale, opacity: card2Opacity, borderLeft: `4px solid ${theme.accent}` }
@@ -2898,7 +3018,7 @@ export default function Home({
                   <motion.article
                     key={st.number}
                     style={cardStyle}
-                    className={`md:sticky ${topClass} rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 shadow-sm will-change-transform`}
+                    className={`card-edge-sweep md:sticky ${topClass} rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 shadow-sm will-change-transform`}
                   >
                     <span
                       style={{ color: theme.accent }}
@@ -2921,18 +3041,42 @@ export default function Home({
             </div>
           </div>
 
-          {/* Clean FAQ Accordion */}
+          {/* Clean FAQ Accordion (Opposing Split-Slide on Desktop, Vertical on Mobile) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-4">
+            <motion.div
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : isDesktopLg
+                    ? { opacity: 0, x: -28 }
+                    : { opacity: 0, y: 20 }
+              }
+              whileInView={{ opacity: 1, x: 0, y: 0 }}
+              viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-4"
+            >
               <span className="font-mono-data text-xs font-semibold uppercase tracking-widest text-[#475569] dark:text-[#94A3B8]">
                 FAQ
               </span>
               <MaskedHeading className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] mt-2">
                 Straight answers before you join.
               </MaskedHeading>
-            </div>
+            </motion.div>
 
-            <div className="lg:col-span-8 space-y-3">
+            <motion.div
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : isDesktopLg
+                    ? { opacity: 0, x: 28 }
+                    : { opacity: 0, y: 20 }
+              }
+              whileInView={{ opacity: 1, x: 0, y: 0 }}
+              viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-8 space-y-3"
+            >
               {CONCISE_FAQS.map((faq) => {
                 const isOpen = openFaqId === faq.id;
                 return (
@@ -2973,18 +3117,30 @@ export default function Home({
                   </div>
                 );
               })}
-            </div>
+            </motion.div>
           </div>
 
-          {/* Expanding Closing Stage CTA Banner */}
-          <div ref={closingRef}>
+          {/* Expanding Closing Stage CTA Banner (Clip-Path Wipe + Ambient Coral Beat) */}
+          <div id="beat-closing" ref={closingRef} className="scroll-mt-24">
             <motion.div
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { clipPath: 'inset(0 100% 0 0)' }
+              }
+              whileInView={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : { clipPath: 'inset(0 0% 0 0)' }
+              }
+              viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
               style={{
-                scale: closingScale,
-                opacity: closingOpacity,
+                scale: prefersReducedMotion ? 1 : closingScale,
+                opacity: prefersReducedMotion ? 1 : closingOpacity,
                 boxShadow: '0 24px 80px -24px rgba(255, 90, 54, 0.22)',
               }}
-              className="border-beam-card rounded-3xl bg-[#141C2E] text-white p-8 sm:p-12 lg:p-14 border border-white/10 will-change-transform origin-center"
+              className="border-beam-card card-edge-sweep rounded-3xl bg-[#141C2E] text-white p-8 sm:p-12 lg:p-14 border border-white/10 will-change-transform origin-center"
             >
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
                 <div className="max-w-2xl">
@@ -3048,7 +3204,7 @@ export default function Home({
       {/* =================================================================== */}
       {/* COMPACT BOTTOM-LEFT HOME QUEST PILL (lg+ Pill / Mobile 44px Ring)   */}
       {/* =================================================================== */}
-      <div className="fixed bottom-20 md:bottom-5 left-4 sm:left-5 z-40">
+      <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 left-4 sm:left-5 z-40">
         <AnimatePresence>
           {questOpen && (
             <motion.div

@@ -129,6 +129,7 @@
     line-height: 1.6;
     background-color: var(--bg-canvas);
     color: var(--text-secondary);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
@@ -137,7 +138,6 @@
 
   body {
     margin: 0;
-    overflow-x: clip;
     background-color: transparent;
     color: var(--text-secondary);
   }
@@ -384,5 +384,57 @@
   .border-beam-card::before,
   .cta-coral-sheen:hover::after {
     animation: none;
+  }
+  .card-edge-sweep {
+    transition: none;
+  }
+  .card-edge-sweep::after {
+    display: none;
+  }
+}
+
+/* 1px metallic card edge light-sweep on hover (hover-capable devices only) */
+.card-edge-sweep {
+  position: relative;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-edge-sweep {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease;
+  }
+
+  .card-edge-sweep::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0) 35%,
+      rgba(255, 255, 255, 0.35) 50%,
+      rgba(255, 255, 255, 0) 65%,
+      transparent 80%
+    );
+    background-size: 240% 100%;
+    background-position: 140% 0;
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease, background-position 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .card-edge-sweep:hover {
+    transform: scale(1.015);
+  }
+
+  .card-edge-sweep:hover::after {
+    opacity: 1;
+    background-position: -60% 0;
   }
 }
