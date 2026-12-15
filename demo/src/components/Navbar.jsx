@@ -320,6 +320,31 @@ export default function Navbar({
   const mobileMenuBtnRef = useRef(null);
   const mobileDrawerRef = useRef(null);
   const mobileDrawerCloseRef = useRef(null);
+  const desktopNavRef = useRef(null);
+  const [navMeasureKey, setNavMeasureKey] = useState(0);
+
+  // Re-measure active pill layout after Google Fonts finish loading & on nav resize
+  useEffect(() => {
+    let active = true;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready
+        .then(() => {
+          if (active) setNavMeasureKey((k) => k + 1);
+        })
+        .catch(() => {});
+    }
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined' && desktopNavRef.current) {
+      observer = new ResizeObserver(() => {
+        if (active) setNavMeasureKey((k) => k + 1);
+      });
+      observer.observe(desktopNavRef.current);
+    }
+    return () => {
+      active = false;
+      observer?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -450,12 +475,14 @@ export default function Navbar({
       if (e.key === 'Escape') {
         if (cmdOpen) {
           e.preventDefault();
+          e.stopPropagation();
           e.stopImmediatePropagation?.();
           setCmdOpen(false);
           return;
         }
         if (drawerOpen) {
           e.preventDefault();
+          e.stopPropagation();
           e.stopImmediatePropagation?.();
           setDrawerOpen(false);
         }
@@ -481,8 +508,8 @@ export default function Navbar({
         }
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [cmdOpen, drawerOpen]);
 
   useEffect(() => {
@@ -537,6 +564,12 @@ export default function Navbar({
   );
 
   const handleCommandKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      setCmdOpen(false);
+      return;
+    }
     if (filteredCommands.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -591,8 +624,8 @@ export default function Navbar({
             </a>
 
             {/* Center: Desktop 5-Tab Pill (lg+) */}
-            <div className="hidden lg:flex items-center justify-center min-w-0">
-              <LayoutGroup id="desktop-nav-pill">
+            <div ref={desktopNavRef} className="hidden lg:flex items-center justify-center min-w-0">
+              <LayoutGroup key={navMeasureKey} id={`desktop-nav-pill-${navMeasureKey}`}>
                 <nav
                   className="relative flex items-center flex-nowrap w-fit max-w-full p-1 rounded-full bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08]"
                   aria-label="Primary Navigation"

@@ -275,6 +275,7 @@ const DEFAULT_V2 = () => ({
   dailyCompleted: [],
   dailyBonusAwarded: false,
   stageEntryAwarded: false,
+  onboardingXpGranted: false,
   stagePassXpAwarded: false,
   stagePassAwardDate: null,
   comboCount: 0,
@@ -305,7 +306,12 @@ function readV2State() {
         : [],
     dailyBonusAwarded: isNewDay ? false : Boolean(saved.dailyBonusAwarded),
     stageEntryAwarded: Boolean(saved.stageEntryAwarded),
-    stagePassXpAwarded: Boolean(saved.stagePassXpAwarded || saved.stagePassAwardDate),
+    onboardingXpGranted: Boolean(
+      saved.onboardingXpGranted || saved.stagePassXpAwarded || saved.stagePassAwardDate
+    ),
+    stagePassXpAwarded: Boolean(
+      saved.onboardingXpGranted || saved.stagePassXpAwarded || saved.stagePassAwardDate
+    ),
     stagePassAwardDate: typeof saved.stagePassAwardDate === 'string' ? saved.stagePassAwardDate : null,
     comboCount: comboAlive ? Number(saved.comboCount) || 0 : 0,
     comboExpiresAt: comboAlive ? Number(saved.comboExpiresAt) || 0 : 0,
@@ -695,21 +701,39 @@ export function awardStageEntryBonus() {
 const STAGE_PASS_XP_KEY = 'interactup:stagepass:xp:awarded';
 let stagePassXpGuard = false;
 
-export function hasAwardedStagePassBonus() {
+export function hasAwardedStagePassBonus({ hasPriorPass = false } = {}) {
   if (stagePassXpGuard) return true;
   if (safeStorageGet(STAGE_PASS_XP_KEY) === '1') return true;
   const v2 = readV2State();
-  return Boolean(v2.stagePassXpAwarded || v2.stagePassAwardDate);
+  if (v2.onboardingXpGranted || v2.stagePassXpAwarded || v2.stagePassAwardDate) return true;
+  if (hasPriorPass) return true;
+  const snap = cachedSnapshot || buildSnapshot();
+  if ((snap?.totalXp || 0) > 0) return true;
+  return false;
 }
 
-export function awardStagePassBonus(pillarColor = '#FF5A36', sourceEl = null) {
-  if (hasAwardedStagePassBonus()) {
+export function awardStagePassBonus(
+  pillarColor = '#FF5A36',
+  sourceEl = null,
+  { hasPriorPass = false } = {}
+) {
+  if (hasAwardedStagePassBonus({ hasPriorPass })) {
+    // Persist the granted flag so legacy users stay marked cleanly across reloads
+    stagePassXpGuard = true;
+    safeStorageSet(STAGE_PASS_XP_KEY, '1');
+    const v2 = readV2State();
+    if (!v2.onboardingXpGranted) {
+      v2.onboardingXpGranted = true;
+      v2.stagePassXpAwarded = true;
+      writeV2State(v2);
+    }
     return false;
   }
   stagePassXpGuard = true;
   const today = getTodayKey();
   safeStorageSet(STAGE_PASS_XP_KEY, '1');
   const v2 = readV2State();
+  v2.onboardingXpGranted = true;
   v2.stagePassXpAwarded = true;
   v2.stagePassAwardDate = v2.stagePassAwardDate || today;
   writeV2State(v2);

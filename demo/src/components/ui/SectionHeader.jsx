@@ -33,7 +33,7 @@ export default function SectionHeader({
           )}
           {eyebrow && (
             <span
-              className="font-mono-data text-xs font-semibold uppercase tracking-widest"
+              className="eyebrow-mono"
               style={{ color: accentColor }}
             >
               {eyebrow}
@@ -48,7 +48,7 @@ export default function SectionHeader({
             viewport={{ once: true, margin: '-60px' }}
             transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
           >
-            <HeadingTag className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] [text-wrap:balance]">
+            <HeadingTag className="font-display text-[clamp(1.875rem,1.2rem+2.4vw,3rem)] font-bold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] leading-[1.1] [text-wrap:balance]">
               {title}
             </HeadingTag>
           </motion.div>

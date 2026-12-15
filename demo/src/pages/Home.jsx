@@ -1502,7 +1502,7 @@ export default function Home({
                   navigateTo('practice', { subTab: 'booth', focusId: 'speak-booth-panel' })
                 }
                 style={{ backgroundColor: theme.accent, color: theme.onAccent }}
-                className="cta-coral-sheen group inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-opacity hover:opacity-90"
+                className="btn-iu btn-iu-md cta-coral-sheen group hover:opacity-90"
               >
                 <Mic className="w-3.5 h-3.5" />
                 <span>Launch 30s Speak Booth</span>
@@ -1515,7 +1515,7 @@ export default function Home({
                 onClick={() =>
                   navigateTo('projects', { subTab: 'live', focusId: 'live-projects-panel' })
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] text-[#0F172A] dark:text-[#F8FAFC] text-xs sm:text-sm font-semibold hover:bg-[#F8FAFC] dark:hover:bg-[#162033] transition-colors"
+                className="btn-iu btn-iu-md bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F8FAFC] dark:hover:bg-[#162033]"
               >
                 <span>Explore Projects</span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-[#475569] dark:text-[#94A3B8]" />
@@ -1527,13 +1527,13 @@ export default function Home({
 
           {/* Choreographed Dynamic Masked Hero Headline (zero CLS min-height) */}
           <div
-            className="min-h-[5.5rem] sm:min-h-[6.8rem] lg:min-h-[8.6rem] max-w-4xl flex items-start"
+            className="min-h-[5.5rem] sm:min-h-[6.8rem] lg:min-h-[9.5rem] max-w-4xl flex items-start"
             aria-live="polite"
           >
             <AnimatePresence mode="wait">
               <motion.h1
                 key={headlineKey}
-                className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] leading-[1.08] [text-wrap:balance] w-full"
+                className="hero-display text-[clamp(2.5rem,1.2rem+4.5vw,4.5rem)] font-bold text-[#0F172A] dark:text-[#F8FAFC] w-full"
               >
                 <span className="block overflow-hidden pb-1">
                   <motion.span
@@ -1631,7 +1631,15 @@ export default function Home({
                 <>
                   <span className="font-mono-data font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                     Tailored for {passMeta.role.label} &middot; Focus:{' '}
-                    <span style={{ color: passMeta.role.accent }}>{passMeta.goal.label}</span>
+                    <span
+                      className="text-[var(--ink-light)] dark:text-[var(--ink-dark)]"
+                      style={{
+                        '--ink-light': passMeta.role.inkLight || passMeta.role.accent,
+                        '--ink-dark': passMeta.role.accent,
+                      }}
+                    >
+                      {passMeta.goal.label}
+                    </span>
                   </span>
                   <button
                     type="button"
@@ -1659,8 +1667,11 @@ export default function Home({
                   <button
                     type="button"
                     onClick={() => openGate()}
-                    className="font-mono-data text-[11px] font-semibold hover:underline"
-                    style={{ color: passMeta.role.accent }}
+                    className="font-mono-data text-[11px] font-semibold hover:underline text-[var(--ink-light)] dark:text-[var(--ink-dark)]"
+                    style={{
+                      '--ink-light': passMeta.role.inkLight || passMeta.role.accent,
+                      '--ink-dark': passMeta.role.accent,
+                    }}
                   >
                     Change role
                   </button>
@@ -1673,8 +1684,11 @@ export default function Home({
                   <button
                     type="button"
                     onClick={() => setActiveAudience(passRole)}
-                    className="font-mono-data text-[11px] font-bold hover:underline"
-                    style={{ color: passMeta.role.accent }}
+                    className="font-mono-data text-[11px] font-bold hover:underline text-[var(--ink-light)] dark:text-[var(--ink-dark)]"
+                    style={{
+                      '--ink-light': passMeta.role.inkLight || passMeta.role.accent,
+                      '--ink-dark': passMeta.role.accent,
+                    }}
                   >
                     Back to my pass
                   </button>

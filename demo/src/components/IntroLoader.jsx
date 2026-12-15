@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { SkipForward } from 'lucide-react';
 import {
   StageBackdrop,
+  ENTRY_Z_INDEX,
   STAGE_EASE_CURTAIN,
   STAGE_EASE_REVEAL,
   STAGE_HAIRLINE_GRADIENT,
@@ -30,6 +31,29 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
   const [wordIdx, setWordIdx] = useState(0);
   const [micPct, setMicPct] = useState(0);
   const [isSkipping, setIsSkipping] = useState(false);
+  const [fontsReady, setFontsReady] = useState(
+    () => typeof document === 'undefined' || !document.fonts
+  );
+
+  // Hold wordmark/headline reveal until document.fonts.ready resolves (capped at 1200ms)
+  useEffect(() => {
+    if (fontsReady) return undefined;
+    let active = true;
+    const capTimer = setTimeout(() => {
+      if (active) setFontsReady(true);
+    }, 1200);
+    document.fonts.ready
+      .then(() => {
+        if (active) setFontsReady(true);
+      })
+      .catch(() => {
+        if (active) setFontsReady(true);
+      });
+    return () => {
+      active = false;
+      clearTimeout(capTimer);
+    };
+  }, [fontsReady]);
 
   const timersRef = useRef([]);
   const rafRef = useRef(null);
@@ -49,7 +73,6 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
   const triggerFinish = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
-    document.body.style.overflow = '';
     if (!liftedRef.current) {
       liftedRef.current = true;
       onCurtainLift?.();
@@ -72,7 +95,6 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
       const tMid = setTimeout(() => {
         if (!liftedRef.current) {
           liftedRef.current = true;
-          document.body.style.overflow = '';
           onCurtainLift?.();
         }
       }, liftDelay);
@@ -86,14 +108,14 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
     [clearAllTimers, onCurtainLift, triggerFinish]
   );
 
-  // Reduced-motion timeline: 1.2s lockup crossfade -> fade out
+  // Reduced-motion timeline: 1.2s lockup crossfade -> fade out (never skips gate)
   useEffect(() => {
     if (!prefersReducedMotion) return undefined;
-    document.body.style.overflow = 'hidden';
     const tLift = setTimeout(() => {
-      liftedRef.current = true;
-      document.body.style.overflow = '';
-      onCurtainLift?.();
+      if (!liftedRef.current) {
+        liftedRef.current = true;
+        onCurtainLift?.();
+      }
     }, 1050);
     const tDone = setTimeout(() => {
       triggerFinish();
@@ -105,14 +127,12 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
       clearTimeout(tLift);
       clearTimeout(tDone);
       clearTimeout(tFailSafe);
-      document.body.style.overflow = '';
     };
   }, [prefersReducedMotion, onCurtainLift, triggerFinish]);
 
   // Full 3.9s cinematic timeline
   useEffect(() => {
     if (prefersReducedMotion) return undefined;
-    document.body.style.overflow = 'hidden';
 
     // Phase A: Kinetic words (0.00s - 1.35s, ~0.45s each)
     const tW1 = setTimeout(() => setWordIdx(1), 450);
@@ -145,7 +165,6 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
     return () => {
       clearAllTimers();
       curtainStartedRef.current = false;
-      document.body.style.overflow = '';
     };
   }, [prefersReducedMotion, startCurtainLift, triggerFinish, clearAllTimers]);
 
@@ -171,7 +190,8 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0, transition: { duration: 0.45, ease: 'easeOut' } }}
         transition={{ duration: 0.45, ease: 'easeOut' }}
-        className="fixed inset-0 z-[100] bg-[#060911] flex flex-col items-center justify-center px-6"
+        style={{ zIndex: ENTRY_Z_INDEX.intro }}
+        className="fixed inset-0 bg-[#060911] flex flex-col items-center justify-center px-6"
         role="status"
         aria-label="Loading InteractUp"
       >
@@ -195,7 +215,8 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
       key="intro-stage"
       initial={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.15 } }}
-      className="fixed inset-0 z-[100] pointer-events-none select-none overflow-hidden"
+      style={{ zIndex: ENTRY_Z_INDEX.intro }}
+      className="fixed inset-0 pointer-events-none select-none overflow-hidden"
       role="status"
       aria-label="Loading InteractUp"
     >
@@ -247,7 +268,7 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
         className="fixed inset-0 z-10 flex flex-col items-center justify-center px-6 pointer-events-none"
       >
         {/* Phase A: Readable Kinetic Words (0.00s - 1.35s) */}
-        {phase === 'words' && (
+        {phase === 'words' && fontsReady && (
           <div
             style={{ fontSize: 'clamp(64px, 14vw, 180px)' }}
             className="relative w-full h-[1.2em] flex items-center justify-center overflow-clip"
@@ -271,7 +292,7 @@ export default function IntroLoader({ onCurtainLift, onFinish }) {
         )}
 
         {/* Phase B: Signature "InteractUp" Stage Lockup (1.35s - 2.75s) */}
-        {phase !== 'words' && (
+        {phase !== 'words' && fontsReady && (
           <div className="relative flex flex-col items-center text-center">
             {/* Subtle Ambient Spotlight Ring (peak opacity 12%) */}
             <motion.div

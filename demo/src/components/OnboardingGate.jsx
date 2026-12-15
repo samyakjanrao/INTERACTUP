@@ -12,7 +12,12 @@ import {
 import { STAGE_PASS_ROLES } from '../data/interactupData';
 import { useStagePass } from '../context/StagePassContext';
 import { awardStagePassBonus } from '../utils/passportStore';
-import { StageBackdrop, STAGE_EASE_REVEAL } from './stage/StageBackdrop';
+import {
+  StageBackdrop,
+  ENTRY_Z_INDEX,
+  STAGE_EASE_CURTAIN,
+  STAGE_EASE_REVEAL,
+} from './stage/StageBackdrop';
 import { StageWaveform, StageWordmark, StageSkipPill } from './stage/StageHUD';
 
 const ROLE_ICONS = {
@@ -35,7 +40,7 @@ function isEditableOrModalOpen(target) {
 
 export default function OnboardingGate({ isActive, onComplete, onSkip }) {
   const prefersReducedMotion = useReducedMotion();
-  const { lastPass, setPass } = useStagePass();
+  const { lastPass, hadPriorPass, setPass } = useStagePass();
 
   const [step, setStep] = useState(1);
   const [selectedRoleId, setSelectedRoleId] = useState(null);
@@ -45,9 +50,9 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
 
   const roleCardRefs = useRef([]);
   const firstGoalRef = useRef(null);
-  const lastFocusedRef = useRef(null);
   const finishTimerRef = useRef(null);
   const goalRefs = useRef([]);
+  const completedRef = useRef(false);
 
   const selectedRole = STAGE_PASS_ROLES.find((r) => r.id === selectedRoleId) || null;
   const activeVisualRole =
@@ -61,7 +66,7 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
   // Reset state whenever gate opens fresh
   useEffect(() => {
     if (isActive) {
-      lastFocusedRef.current = document.activeElement;
+      completedRef.current = false;
       setStep(1);
       setSelectedRoleId(null);
       setHoveredRoleId(null);
@@ -76,11 +81,9 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
     };
   }, [isActive]);
 
-  // Body scroll lock & focus restore on exit/unmount
+  // Focus first role/goal control when gate activates
   useEffect(() => {
     if (!isActive) return undefined;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
 
     const focusTimer = setTimeout(() => {
       if (step === 1 && roleCardRefs.current[0]) {
@@ -92,14 +95,6 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
 
     return () => {
       clearTimeout(focusTimer);
-      document.body.style.overflow = prevOverflow || '';
-      if (lastFocusedRef.current && typeof lastFocusedRef.current.focus === 'function') {
-        try {
-          lastFocusedRef.current.focus();
-        } catch {
-          // Ignore focus restore error if element unmounted
-        }
-      }
     };
   }, [isActive, step]);
 
@@ -121,29 +116,34 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
 
   const handleSelectGoal = useCallback(
     (goalId, sourceEl = null) => {
-      if (!selectedRole || issuedState) return;
+      if (!selectedRole || issuedState || completedRef.current) return;
       const goalMeta = selectedRole.goals.find((g) => g.id === goalId);
       if (!goalMeta) return;
 
+      completedRef.current = true;
+      const awarded = awardStagePassBonus(selectedRole.accent, sourceEl, {
+        hasPriorPass: hadPriorPass,
+      });
       setPass(selectedRole.id, goalMeta.id);
-      const awarded = awardStagePassBonus(selectedRole.accent, sourceEl);
 
       setIssuedState({
-        label: awarded ? 'STAGE PASS ISSUED · +20 XP' : 'STAGE PASS ISSUED',
+        label: awarded ? 'STAGE PASS ISSUED · +20 XP' : 'STAGE PASS READY · WELCOME BACK',
         accent: selectedRole.accent,
+        inkLight: selectedRole.inkLight || selectedRole.accent,
         rgb: selectedRole.rgb,
       });
 
       const delayMs = prefersReducedMotion ? 220 : 550;
       finishTimerRef.current = setTimeout(() => {
-        onComplete?.(selectedRole.id, goalMeta.id);
+        onComplete?.({ role: selectedRole.id, goal: goalMeta.id });
       }, delayMs);
     },
-    [selectedRole, issuedState, setPass, prefersReducedMotion, onComplete]
+    [selectedRole, issuedState, hadPriorPass, setPass, prefersReducedMotion, onComplete]
   );
 
   const handleSkip = useCallback(() => {
-    if (issuedState) return;
+    if (issuedState || completedRef.current) return;
+    completedRef.current = true;
     if (finishTimerRef.current) clearTimeout(finishTimerRef.current);
     onSkip?.();
   }, [issuedState, onSkip]);
@@ -217,9 +217,10 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
       exit={
         prefersReducedMotion
           ? { opacity: 0, transition: { duration: 0.25 } }
-          : { opacity: 0, y: -24, transition: { duration: 0.42, ease: STAGE_EASE_REVEAL } }
+          : { opacity: 0, y: -12, transition: { duration: 0.42, ease: STAGE_EASE_CURTAIN } }
       }
-      className="fixed inset-0 z-[95] min-h-[100svh] overflow-y-auto overflow-x-clip bg-[#F5F7FB] dark:bg-[#060911] flex flex-col justify-between"
+      style={{ zIndex: ENTRY_Z_INDEX.gate }}
+      className="fixed inset-0 min-h-[100svh] overflow-y-auto overflow-x-clip bg-[#F5F7FB] dark:bg-[#060911] flex flex-col justify-between"
     >
       {/* Identical Scene 1 / Scene 2 canvas backdrop: dot grid, radial vignette & 4-pillar hairline */}
       <StageBackdrop
@@ -238,7 +239,7 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
         </div>
 
         <div className="flex flex-col items-end gap-1.5">
-          <div className="font-mono-data text-[11px] sm:text-xs font-bold tracking-[0.2em] uppercase text-slate-700 dark:text-[#CBD5E1] tabular-nums">
+          <div className="eyebrow-mono text-slate-700 dark:text-[#CBD5E1]">
             STAGE PASS &middot; {step === 1 ? 'STEP 01 / 02' : 'STEP 02 / 02'}
           </div>
           <div
@@ -249,7 +250,7 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
               className="h-full w-full origin-left bg-[#FF5A36]"
               initial={false}
               animate={{ scaleX: progressScale }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: STAGE_EASE_REVEAL }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.45, ease: STAGE_EASE_REVEAL }}
             />
           </div>
         </div>
@@ -266,8 +267,11 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
             className="flex flex-col items-center justify-center text-center py-16 sm:py-24"
           >
             <div
-              className="inline-flex items-center gap-2.5 font-mono-data text-sm sm:text-base font-bold tracking-[0.2em] uppercase"
-              style={{ color: issuedState.accent }}
+              className="inline-flex items-center gap-2.5 font-mono-data text-sm sm:text-base font-bold tracking-[0.2em] uppercase text-[var(--ink-light)] dark:text-[var(--ink-dark)]"
+              style={{
+                '--ink-light': issuedState.inkLight || issuedState.accent,
+                '--ink-dark': issuedState.accent,
+              }}
             >
               <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>{issuedState.label}</span>
@@ -304,22 +308,34 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
                     <motion.h1
                       id="stage-pass-heading"
                       initial={prefersReducedMotion ? { opacity: 0 } : { y: '100%', opacity: 0 }}
-                      animate={{ y: '0%', opacity: 1 }}
+                      animate={
+                        isActive
+                          ? { y: '0%', opacity: 1 }
+                          : prefersReducedMotion
+                            ? { opacity: 0 }
+                            : { y: '100%', opacity: 0 }
+                      }
                       transition={{
                         duration: prefersReducedMotion ? 0.2 : 0.48,
                         ease: STAGE_EASE_REVEAL,
                       }}
-                      className="font-display font-extrabold text-3xl sm:text-5xl tracking-[-0.03em] text-slate-900 dark:text-[#F8FAFC] leading-[1.08]"
+                      className="font-display font-bold text-[clamp(2rem,1.1rem+3.6vw,3.75rem)] tracking-[-0.03em] text-slate-900 dark:text-[#F8FAFC] leading-[1.08]"
                     >
                       Who&apos;s stepping onto the stage?
                     </motion.h1>
                   </div>
                   <motion.p
                     initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    animate={
+                      isActive
+                        ? { opacity: 1, y: 0 }
+                        : prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, y: 8 }
+                    }
                     transition={{
                       duration: prefersReducedMotion ? 0.2 : 0.4,
-                      delay: prefersReducedMotion ? 0 : 0.08,
+                      delay: prefersReducedMotion || !isActive ? 0 : 0.08,
                       ease: STAGE_EASE_REVEAL,
                     }}
                     className="mt-2.5 text-sm sm:text-base text-slate-600 dark:text-[#94A3B8]"
@@ -351,10 +367,16 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
                         aria-checked={selectedRoleId === roleItem.id}
                         aria-label={`${roleItem.label}: ${roleItem.quote}`}
                         initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
-                        animate={{ opacity: 1, y: 0 }}
+                        animate={
+                          isActive
+                            ? { opacity: 1, y: 0 }
+                            : prefersReducedMotion
+                              ? { opacity: 0 }
+                              : { opacity: 0, y: 18 }
+                        }
                         transition={{
                           duration: prefersReducedMotion ? 0.2 : 0.42,
-                          delay: prefersReducedMotion ? 0 : idx * 0.07,
+                          delay: prefersReducedMotion || !isActive ? 0 : idx * 0.07,
                           ease: STAGE_EASE_REVEAL,
                         }}
                         whileHover={prefersReducedMotion ? undefined : { y: -2 }}
@@ -370,8 +392,10 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
                             : undefined,
                           borderColor: isDarkHighlight ? `rgba(${roleItem.rgb}, 0.45)` : undefined,
                           '--tw-ring-color': roleItem.accent,
+                          '--ink-light': roleItem.inkLight || roleItem.accent,
+                          '--ink-dark': roleItem.accent,
                         }}
-                        className="group relative overflow-hidden min-h-[44px] flex flex-col justify-between rounded-2xl bg-white/95 dark:bg-[#0E1422]/90 border border-slate-200 dark:border-white/[0.08] p-5 text-left transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F7FB] dark:focus-visible:ring-offset-[#060911]"
+                        className="group relative overflow-hidden min-h-[212px] flex flex-col justify-between rounded-2xl bg-white/95 dark:bg-[#0E1422]/90 border border-slate-900/[0.08] dark:border-white/[0.08] shadow-[var(--card-shadow)] p-5 text-left transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F7FB] dark:focus-visible:ring-offset-[#060911]"
                       >
                         {/* 3px Top Pillar Accent Bar matching curtain column edge */}
                         <span
@@ -382,41 +406,39 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
 
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-4">
-                            <span className="font-mono-data text-[11px] font-bold tracking-widest text-slate-500 dark:text-[#94A3B8] tabular-nums">
+                            <span className="font-mono-data text-[11px] font-bold tracking-widest text-slate-600 dark:text-[#94A3B8] tabular-nums">
                               0{idx + 1}
                             </span>
 
                             <div className="flex items-center gap-1.5">
                               {isLastPass && (
                                 <span
-                                  className="px-1.5 py-0.5 rounded font-mono-data text-[9px] font-bold uppercase tracking-wider border"
+                                  className="px-1.5 py-0.5 rounded font-mono-data text-[9px] font-bold uppercase tracking-wider border text-[var(--ink-light)] dark:text-[var(--ink-dark)]"
                                   style={{
-                                    color: roleItem.accent,
                                     borderColor: `rgba(${roleItem.rgb}, 0.35)`,
                                     backgroundColor: `rgba(${roleItem.rgb}, 0.08)`,
                                   }}
                                 >
-                                  Last pass
+                                  Last time
                                 </span>
                               )}
-                              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 font-mono-data text-[10px] font-semibold text-slate-500 dark:text-[#94A3B8]">
+                              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 font-mono-data text-[10px] font-semibold text-slate-600 dark:text-[#94A3B8]">
                                 {idx + 1}
                               </kbd>
                             </div>
                           </div>
 
                           <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center mb-3.5 border"
+                            className="w-10 h-10 rounded-xl flex items-center justify-center mb-3.5 border text-[var(--ink-light)] dark:text-[var(--ink-dark)]"
                             style={{
                               backgroundColor: `rgba(${roleItem.rgb}, 0.1)`,
                               borderColor: `rgba(${roleItem.rgb}, 0.24)`,
-                              color: roleItem.accent,
                             }}
                           >
                             <Icon className="w-5 h-5" aria-hidden="true" />
                           </div>
 
-                          <h2 className="font-display font-bold text-base sm:text-[17px] tracking-[-0.02em] text-slate-900 dark:text-[#F8FAFC] leading-snug">
+                          <h2 className="font-display font-semibold text-base sm:text-[17px] tracking-[-0.02em] text-slate-900 dark:text-[#F8FAFC] leading-snug">
                             {roleItem.label}
                           </h2>
                           <p className="mt-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-[#94A3B8] leading-relaxed">
@@ -425,10 +447,11 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
                         </div>
 
                         <div className="mt-5 pt-3 border-t border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between text-xs font-mono-data font-semibold">
-                          <span style={{ color: roleItem.accent }}>{roleItem.shortLabel}</span>
+                          <span className="text-[var(--ink-light)] dark:text-[var(--ink-dark)]">
+                            {roleItem.shortLabel}
+                          </span>
                           <ArrowRight
-                            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
-                            style={{ color: roleItem.accent }}
+                            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 text-[var(--ink-light)] dark:text-[var(--ink-dark)]"
                             aria-hidden="true"
                           />
                         </div>
@@ -458,11 +481,12 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
 
                   {selectedRole && (
                     <div
-                      className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-mono-data font-semibold"
+                      className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-mono-data font-semibold text-[var(--ink-light)] dark:text-[var(--ink-dark)]"
                       style={{
                         backgroundColor: `rgba(${selectedRole.rgb}, 0.1)`,
                         borderColor: `rgba(${selectedRole.rgb}, 0.3)`,
-                        color: selectedRole.accent,
+                        '--ink-light': selectedRole.inkLight || selectedRole.accent,
+                        '--ink-dark': selectedRole.accent,
                       }}
                     >
                       <span
@@ -478,7 +502,7 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
                 <div className="mb-7">
                   <h1
                     id="stage-pass-heading"
-                    className="font-display font-extrabold text-3xl sm:text-5xl tracking-[-0.03em] text-slate-900 dark:text-[#F8FAFC] leading-[1.08]"
+                    className="font-display font-bold text-[clamp(2rem,1.1rem+3.6vw,3.75rem)] tracking-[-0.03em] text-slate-900 dark:text-[#F8FAFC] leading-[1.08]"
                   >
                     What brings you here today?
                   </h1>
@@ -514,33 +538,42 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
                             ? `0 14px 28px -12px rgba(${selectedRole.rgb}, 0.16), 0 0 0 1px rgba(${selectedRole.rgb}, 0.35)`
                             : undefined,
                           '--tw-ring-color': selectedRole.accent,
+                          '--ink-light': selectedRole.inkLight || selectedRole.accent,
+                          '--ink-dark': selectedRole.accent,
                         }}
-                        className="group relative min-h-[68px] flex items-center justify-between gap-4 rounded-2xl bg-white/95 dark:bg-[#0E1422]/90 border border-slate-200 dark:border-white/[0.08] px-5 py-4 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F7FB] dark:focus-visible:ring-offset-[#060911]"
+                        className="group relative min-h-[68px] flex items-center justify-between gap-4 rounded-2xl bg-white/95 dark:bg-[#0E1422]/90 border border-slate-900/[0.08] dark:border-white/[0.08] shadow-[var(--card-shadow)] px-5 py-4 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F7FB] dark:focus-visible:ring-offset-[#060911]"
                       >
                         <div className="flex items-start gap-3.5 min-w-0">
-                          <span
-                            className="font-mono-data text-xs font-bold tracking-widest mt-0.5 shrink-0 tabular-nums"
-                            style={{ color: selectedRole.accent }}
-                          >
+                          <span className="font-mono-data text-xs font-bold tracking-widest mt-0.5 shrink-0 tabular-nums text-[var(--ink-light)] dark:text-[var(--ink-dark)]">
                             0{idx + 1}
                           </span>
                           <div className="min-w-0">
-                            <span className="block font-display font-bold text-base sm:text-lg tracking-[-0.02em] text-slate-900 dark:text-[#F8FAFC] leading-snug">
+                            <span className="block font-display font-semibold text-base sm:text-lg tracking-[-0.02em] text-slate-900 dark:text-[#F8FAFC] leading-snug">
                               {goalItem.label}
                             </span>
-                            <span className="mt-1 inline-block font-mono-data text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                            <span className="mt-1 inline-block font-mono-data text-[11px] text-slate-600 dark:text-[#94A3B8]">
                               Start here &rarr; {goalItem.featureName}
                             </span>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 font-mono-data text-[10px] font-semibold text-slate-500 dark:text-[#94A3B8]">
+                          {lastPass?.role === selectedRole?.id && lastPass?.goal === goalItem.id && (
+                            <span
+                              className="px-1.5 py-0.5 rounded font-mono-data text-[9px] font-bold uppercase tracking-wider border text-[var(--ink-light)] dark:text-[var(--ink-dark)]"
+                              style={{
+                                borderColor: `rgba(${selectedRole.rgb}, 0.35)`,
+                                backgroundColor: `rgba(${selectedRole.rgb}, 0.08)`,
+                              }}
+                            >
+                              Last time
+                            </span>
+                          )}
+                          <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10 font-mono-data text-[10px] font-semibold text-slate-600 dark:text-[#94A3B8]">
                             {idx + 1}
                           </kbd>
                           <ArrowRight
-                            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
-                            style={{ color: selectedRole.accent }}
+                            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 text-[var(--ink-light)] dark:text-[var(--ink-dark)]"
                             aria-hidden="true"
                           />
                         </div>

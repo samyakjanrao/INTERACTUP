@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { findStagePassGoalMeta, STAGE_PASS_ROLES } from '../data/interactupData';
 import { setStagePassQuest } from '../utils/passportStore';
 
@@ -8,7 +8,7 @@ const StagePassContext = createContext({
   role: null,
   goal: null,
   lastPass: null,
-  hasSavedPass: false,
+  hadPriorPass: false,
   passMeta: null,
   setPass: () => {},
   clearPass: () => {},
@@ -64,27 +64,30 @@ function writeStoredStagePass(payload) {
 
 export function StagePassProvider({ children, onOpenGate }) {
   const [initialSaved] = useState(() => readStoredStagePass());
-  const [role, setRole] = useState(() => initialSaved?.role || null);
-  const [goal, setGoal] = useState(() => initialSaved?.goal || null);
+  // Active session selection starts null on every page load so the Q&A runs every refresh
+  const [role, setRole] = useState(null);
+  const [goal, setGoal] = useState(null);
   const [lastPass, setLastPass] = useState(() => initialSaved);
 
-  useEffect(() => {
-    if (initialSaved?.role && initialSaved?.goal) {
-      const meta = findStagePassGoalMeta(initialSaved.role, initialSaved.goal);
-      if (meta) setStagePassQuest(meta);
-    }
-  }, [initialSaved]);
+  const hadPriorPass = Boolean(initialSaved?.role && initialSaved?.goal);
 
-  const setPass = useCallback((nextRole, nextGoal) => {
-    const meta = findStagePassGoalMeta(nextRole, nextGoal);
-    if (!meta) return;
-    setRole(meta.role.id);
-    setGoal(meta.goal.id);
-    const saved = { role: meta.role.id, goal: meta.goal.id };
-    setLastPass(saved);
-    writeStoredStagePass(saved);
-    setStagePassQuest(meta);
-  }, []);
+  const setPass = useCallback(
+    (nextRole, nextGoal) => {
+      const meta = findStagePassGoalMeta(nextRole, nextGoal);
+      if (!meta) return;
+      setRole(meta.role.id);
+      setGoal(meta.goal.id);
+      setStagePassQuest(meta);
+      const changed =
+        lastPass?.role !== meta.role.id || lastPass?.goal !== meta.goal.id;
+      if (changed) {
+        const saved = { role: meta.role.id, goal: meta.goal.id };
+        setLastPass(saved);
+        writeStoredStagePass(saved);
+      }
+    },
+    [lastPass]
+  );
 
   const clearPass = useCallback(({ preserveLast = false } = {}) => {
     setRole(null);
@@ -101,20 +104,19 @@ export function StagePassProvider({ children, onOpenGate }) {
   }, [onOpenGate]);
 
   const passMeta = useMemo(() => findStagePassGoalMeta(role, goal), [role, goal]);
-  const hasSavedPass = Boolean(role && goal && passMeta);
 
   const value = useMemo(
     () => ({
       role,
       goal,
       lastPass,
-      hasSavedPass,
+      hadPriorPass,
       passMeta,
       setPass,
       clearPass,
       openGate,
     }),
-    [role, goal, lastPass, hasSavedPass, passMeta, setPass, clearPass, openGate]
+    [role, goal, lastPass, hadPriorPass, passMeta, setPass, clearPass, openGate]
   );
 
   return <StagePassContext.Provider value={value}>{children}</StagePassContext.Provider>;

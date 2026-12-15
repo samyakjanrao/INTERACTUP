@@ -3,6 +3,11 @@ import { motion } from 'framer-motion';
 export const STAGE_EASE_CURTAIN = [0.76, 0, 0.24, 1];
 export const STAGE_EASE_REVEAL = [0.22, 1, 0.36, 1];
 
+export const ENTRY_Z_INDEX = {
+  gate: 105,
+  intro: 110,
+};
+
 export const STAGE_PILLARS = [
   { id: 'students', hex: '#FF5A36', rgb: '255, 90, 54' },
   { id: 'colleges', hex: '#3B82F6', rgb: '59, 130, 246' },

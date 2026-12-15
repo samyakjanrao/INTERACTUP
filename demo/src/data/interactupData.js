@@ -967,6 +967,7 @@ export const STAGE_PASS_ROLES = [
     shortLabel: 'Students',
     quote: 'Speak better, build proof, find my circle',
     accent: '#FF5A36',
+    inkLight: '#C2300E',
     rgb: '255, 90, 54',
     iconName: 'GraduationCap',
     goals: [
@@ -1014,6 +1015,7 @@ export const STAGE_PASS_ROLES = [
     shortLabel: 'Colleges',
     quote: 'Bring chapters, audits & immersion to campus',
     accent: '#3B82F6',
+    inkLight: '#2563EB',
     rgb: '59, 130, 246',
     iconName: 'Landmark',
     goals: [
@@ -1061,6 +1063,7 @@ export const STAGE_PASS_ROLES = [
     shortLabel: 'Companies',
     quote: 'Run pan-India audits & youth campaigns',
     accent: '#10B981',
+    inkLight: '#047857',
     rgb: '16, 185, 129',
     iconName: 'Building2',
     goals: [
@@ -1108,6 +1111,7 @@ export const STAGE_PASS_ROLES = [
     shortLabel: 'Communities',
     quote: 'Pitch raw ideas, compete & network',
     accent: '#F59E0B',
+    inkLight: '#B45309',
     rgb: '245, 158, 11',
     iconName: 'Rocket',
     goals: [

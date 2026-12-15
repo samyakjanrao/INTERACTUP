@@ -318,7 +318,7 @@ export default function ActionModal({
 
     const handleKeyDown = (e) => {
       // Respect higher stacking layer: if Quick Launcher is open above this modal, let it handle Esc.
-      if (document.querySelector('[data-quick-launcher="open"]')) {
+      if (e.defaultPrevented || document.querySelector('[data-quick-launcher="open"]')) {
         return;
       }
 
