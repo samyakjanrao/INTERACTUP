@@ -341,6 +341,13 @@ export default function App() {
     setPhase('gate');
   }, []);
 
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    const onDebugGate = () => handleOpenGate();
+    window.addEventListener('interactup:debug-open-gate', onDebugGate);
+    return () => window.removeEventListener('interactup:debug-open-gate', onDebugGate);
+  }, [handleOpenGate]);
+
   return (
     <StagePassProvider onOpenGate={handleOpenGate}>
       <AppShell

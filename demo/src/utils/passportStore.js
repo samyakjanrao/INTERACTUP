@@ -159,6 +159,16 @@ export const CROSS_SITE_BADGES = [
     tab: 'home',
     payload: {},
   },
+  {
+    id: 'Streak Starter',
+    label: 'Streak Starter',
+    source: 'Consistency · 3-Day Streak',
+    description: 'Earn XP on 3 consecutive days across InteractUp.',
+    accent: '#F59E0B',
+    softBg: 'bg-[#FFFBEB] dark:bg-[#F59E0B]/[0.08] border-[#F59E0B]/35 text-[#92400E] dark:text-[#FBBF24]',
+    tab: 'practice',
+    payload: { subTab: 'streak' },
+  },
 ];
 
 let inMemoryFallback = {};
@@ -350,9 +360,8 @@ function readLegacyTotals() {
 }
 
 export function getComboMultiplier(comboCount) {
-  if (comboCount >= 4) return 3;
-  if (comboCount === 3) return 2;
-  if (comboCount === 2) return 1.5;
+  if (comboCount >= 3) return 3;
+  if (comboCount === 2) return 2;
   return 1;
 }
 
@@ -510,51 +519,90 @@ export function unlockBadge(badgeId) {
   return true;
 }
 
-export function awardXP(baseAmount, reason = 'Activity', source = null, opts = {}) {
+export function awardXP(baseAmount, reasonOrOpts = 'Activity', source = null, opts = {}) {
   const safeBase = Math.max(0, Number(baseAmount) || 0);
   if (safeBase === 0) return 0;
+
+  let resolvedReason = 'Activity';
+  let resolvedSource = source;
+  let resolvedOpts = opts || {};
+
+  if (reasonOrOpts && typeof reasonOrOpts === 'object') {
+    resolvedReason = reasonOrOpts.source || 'Activity';
+    resolvedSource = reasonOrOpts.origin || source;
+    resolvedOpts = {
+      ...resolvedOpts,
+      color: reasonOrOpts.pillar || reasonOrOpts.color || resolvedOpts.color,
+      skipCombo: reasonOrOpts.skipCombo ?? resolvedOpts.skipCombo,
+      silentBurst: reasonOrOpts.silentBurst ?? resolvedOpts.silentBurst,
+    };
+  } else if (typeof reasonOrOpts === 'string') {
+    resolvedReason = reasonOrOpts;
+  }
 
   const prevSnap = cachedSnapshot;
   const v2 = readV2State();
   const now = Date.now();
   const withinCombo = v2.comboExpiresAt > now;
-  const nextComboCount = opts.skipCombo ? v2.comboCount : withinCombo ? Math.min(4, v2.comboCount + 1) : 1;
-  const mult = opts.skipCombo ? 1 : getComboMultiplier(nextComboCount);
-  const finalAmount = Math.round(safeBase * mult);
+  const nextComboCount = resolvedOpts.skipCombo
+    ? v2.comboCount
+    : withinCombo
+      ? Math.min(3, v2.comboCount + 1)
+      : 1;
+  const mult = resolvedOpts.skipCombo ? 1 : nextComboCount;
+  const comboBonus = !resolvedOpts.skipCombo && nextComboCount > 1 ? nextComboCount * 2 : 0;
+  const finalAmount = safeBase + comboBonus;
 
   v2.bonusXp += finalAmount;
-  if (!opts.skipCombo) {
+  if (!resolvedOpts.skipCombo) {
     v2.comboCount = nextComboCount;
     v2.comboExpiresAt = now + 25000;
   }
   const today = getTodayKey();
-  if (!v2.streakDays.includes(today)) {
+  const wasTodayRecorded = v2.streakDays.includes(today);
+  if (!wasTodayRecorded) {
     v2.streakDays = [...v2.streakDays, today].slice(-14);
   }
   writeV2State(v2);
   notifyPassportUpdate();
 
   const nextSnap = cachedSnapshot;
-  const coords = resolveCoords(source);
+  const coords = resolveCoords(resolvedSource);
 
-  if (!opts.silentBurst) {
+  if (!resolvedOpts.silentBurst) {
     emitFx({
       type: 'xp',
       amount: finalAmount,
       multiplier: mult,
-      reason,
+      reason: resolvedReason,
       x: coords.x,
       y: coords.y,
-      color: opts.color || '#FF5A36',
+      color: resolvedOpts.color || '#FF5A36',
     });
   }
 
   if (nextSnap.rank.name !== prevSnap.rank.name) {
     emitFx({
       type: 'rankup',
+      oldRank: prevSnap.rank,
       rank: nextSnap.rank,
       totalXp: nextSnap.totalXp,
     });
+  }
+
+  // Streak milestone toasts at 3, 7, 14 days + Streak Starter badge
+  if (!wasTodayRecorded) {
+    if (nextSnap.streakCount === 3 || nextSnap.streakCount === 7 || nextSnap.streakCount === 14) {
+      emitFx({
+        type: 'toast',
+        title: `${nextSnap.streakCount}-Day Streak Milestone`,
+        subtitle: 'Consistent stage energy across InteractUp.',
+        accent: '#F59E0B',
+      });
+    }
+    if (nextSnap.streakCount >= 3) {
+      unlockBadge('Streak Starter');
+    }
   }
 
   return finalAmount;
@@ -599,7 +647,7 @@ export function stampTab(tabId) {
   writeV2State(v2);
   notifyPassportUpdate();
 
-  awardXP(15, `Stamped ${tabId}`, null, { skipCombo: true, silentBurst: true });
+  awardXP(10, `Stamped ${tabId}`, null, { skipCombo: true, silentBurst: true });
   if (v2.stampedTabs.length >= ALL_TAB_STAMPS.length) {
     unlockBadge('Explorer');
   }
@@ -625,7 +673,7 @@ export function collectSpark(sparkId, sourceEl = null) {
     total: SPARK_IDS.length,
   });
 
-  awardXP(20, 'Hidden Spark Found', coords, { color: '#F59E0B' });
+  awardXP(15, 'Hidden Spark Found', coords, { color: '#F59E0B' });
   if (v2.collectedSparks.length >= SPARK_IDS.length) {
     unlockBadge('Spark Hunter');
   }
@@ -748,6 +796,9 @@ export function installPassportStorageBridge() {
       award: (amount = 50, reason = 'Debug Bonus') => awardXP(amount, reason),
       unlock: (badgeId = 'Stage Ready') => unlockBadge(badgeId),
       completeQuest: (questId) => completeQuest(questId),
+      collectSpark: (sparkId = 'spark-home') => collectSpark(sparkId),
+      stampTab: (tabId = 'home') => stampTab(tabId),
+      openGate: () => window.dispatchEvent(new CustomEvent('interactup:debug-open-gate')),
       reset: () => {
         inMemoryFallback = {};
         try {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -35,6 +35,11 @@ import StageSpine from '../components/StageSpine';
 import Modal from '../components/ui/Modal';
 import HiddenSpark from '../components/HiddenSpark';
 import { useStagePass, GoalNudgeTag } from '../context/StagePassContext';
+import {
+  getPassportSnapshot,
+  subscribePassport,
+  GAMIFICATION_FX_EVENT,
+} from '../utils/passportStore';
 import * as interactupData from '../data/interactupData';
 
 // === DEVELOPER 1 WORKSPACE ===
@@ -996,11 +1001,20 @@ export default function Home({
     });
   }, [smoothProgress]);
 
-  // Micro-Gamification State (5 Quests + Floating XP + Insider Sparks)
+  // Micro-Gamification State (5 Quests + Daily Quests + Floating XP + Insider Sparks)
+  const passport = useSyncExternalStore(subscribePassport, getPassportSnapshot);
   const [questState, setQuestState] = useState(loadSavedQuest);
-  const [xpPops, setXpPops] = useState([]);
   const [sparkBursts, setSparkBursts] = useState([]);
+  const [zapShards, setZapShards] = useState([]);
   const [questOpen, setQuestOpen] = useState(false);
+  const fxTimersRef = useRef([]);
+
+  useEffect(() => {
+    return () => {
+      fxTimersRef.current.forEach((t) => clearTimeout(t));
+      fxTimersRef.current = [];
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -1013,9 +1027,10 @@ export default function Home({
   const fireSparks = useCallback((x, y) => {
     const id = `${Date.now()}-${Math.random()}`;
     setSparkBursts((prev) => [...prev, { id, x, y }]);
-    setTimeout(() => {
+    const t = setTimeout(() => {
       setSparkBursts((prev) => prev.filter((b) => b.id !== id));
     }, 850);
+    fxTimersRef.current.push(t);
   }, []);
 
   const awardXp = useCallback(
@@ -1028,14 +1043,21 @@ export default function Home({
         popY = Math.max(76, rect.top + 8);
       }
 
-      const popId = `${Date.now()}-${Math.random()}`;
-      setXpPops((prev) => [
-        ...prev,
-        { id: popId, amount, x: popX, y: popY, color: theme.accent },
-      ]);
-      setTimeout(() => {
-        setXpPops((prev) => prev.filter((p) => p.id !== popId));
-      }, 920);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent(GAMIFICATION_FX_EVENT, {
+            detail: {
+              type: 'xp',
+              amount,
+              multiplier: 1,
+              reason: questId || 'Home exploration',
+              x: popX,
+              y: popY,
+              color: theme.accent,
+            },
+          })
+        );
+      }
 
       setQuestState((prev) => {
         const nextCompleted =
@@ -1046,7 +1068,8 @@ export default function Home({
           nextCompleted.length === HOME_QUESTS.length && !prev.celebrated;
 
         if (justFinishedAll) {
-          setTimeout(() => fireSparks(popX, popY), 80);
+          const ts = setTimeout(() => fireSparks(popX, popY), 80);
+          fxTimersRef.current.push(ts);
         }
 
         return {
@@ -1072,6 +1095,22 @@ export default function Home({
 
   const handleZapFiller = (tokenId, e) => {
     if (clearedFillers.includes(tokenId)) return;
+    if (!prefersReducedMotion && e?.currentTarget) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const shardId = `${tokenId}-${Date.now()}`;
+      setZapShards((prev) => [
+        ...prev.slice(-3),
+        {
+          id: shardId,
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        },
+      ]);
+      const ts = setTimeout(() => {
+        setZapShards((prev) => prev.filter((s) => s.id !== shardId));
+      }, 520);
+      fxTimersRef.current.push(ts);
+    }
     const next = [...clearedFillers, tokenId];
     setClearedFillers(next);
     if (next.length === FILLER_TOKENS.length && !fillerAwardedThisRound) {
@@ -1201,9 +1240,10 @@ export default function Home({
       if (!sliderBoxRef.current) return;
       const rect = sliderBoxRef.current.getBoundingClientRect();
       if (rect.width <= 0) return;
-      const next = Math.min(96, Math.max(4, ((clientX - rect.left) / rect.width) * 100));
-      setSliderPct(Math.round(next));
-      if (!sliderXpEarned && (next >= 72 || next <= 28)) {
+      const raw = Math.min(96, Math.max(4, ((clientX - rect.left) / rect.width) * 100));
+      const snapped = Math.abs(raw - 50) <= 2 ? 50 : Math.round(raw);
+      setSliderPct(snapped);
+      if (!sliderXpEarned && (raw >= 72 || raw <= 28)) {
         setSliderXpEarned(true);
         awardXp(15, 'drag_slider', targetEl ? { currentTarget: targetEl } : null);
       }
@@ -1346,26 +1386,46 @@ export default function Home({
       {/* Desktop Left-Edge Scroll-Spy Chapter Rail */}
       <ScrollSpyRail activeId={activeChapterId} accentColor={theme.accent} />
 
-      {/* Floating +XP Micro-Pops & Confetti Sparks */}
-      <div className="fixed inset-0 pointer-events-none z-50" aria-hidden="true">
+      {/* Geometric Filler-Word Shards & Confetti Sparks */}
+      <div className="fixed inset-0 pointer-events-none z-[115]" aria-hidden="true">
         <AnimatePresence>
-          {xpPops.map((pop) => (
-            <motion.div
-              key={pop.id}
-              initial={{ opacity: 0, y: 0, scale: 0.85 }}
-              animate={{ opacity: [0, 1, 1, 0], y: -38, scale: [0.85, 1.05, 1, 0.95] }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.9, ease: 'easeOut' }}
-              style={{ left: pop.x, top: pop.y, backgroundColor: pop.color }}
-              className="fixed -translate-x-1/2 px-2.5 py-1 rounded-full text-[#0B0F1A] font-mono-data text-xs font-bold"
-            >
-              +{pop.amount} XP
-            </motion.div>
-          ))}
+          {!prefersReducedMotion &&
+            zapShards.map((burst) => (
+              <div
+                key={burst.id}
+                style={{ left: burst.x, top: burst.y }}
+                className="fixed -translate-x-1/2 -translate-y-1/2"
+              >
+                {[0, 60, 120, 180, 240, 300].map((deg, idx) => {
+                  const rad = (deg * Math.PI) / 180;
+                  const dist = idx % 2 === 0 ? 34 : 24;
+                  return (
+                    <motion.span
+                      key={deg}
+                      initial={{ x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }}
+                      animate={{
+                        x: Math.round(Math.cos(rad) * dist),
+                        y: Math.round(Math.sin(rad) * dist),
+                        scale: 0.4,
+                        rotate: idx % 2 === 0 ? 90 : -90,
+                        opacity: 0,
+                      }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.45, ease: 'easeOut' }}
+                      style={{
+                        backgroundColor: idx % 2 === 0 ? '#FF5A36' : '#F59E0B',
+                      }}
+                      className="absolute w-1.5 h-1.5 rounded-[2px] block"
+                    />
+                  );
+                })}
+              </div>
+            ))}
         </AnimatePresence>
 
         <AnimatePresence>
-          {sparkBursts.map((burst) => (
+          {!prefersReducedMotion &&
+            sparkBursts.map((burst) => (
             <div
               key={burst.id}
               style={{ left: burst.x, top: burst.y }}
@@ -2511,15 +2571,41 @@ export default function Home({
                         </p>
 
                         <div className="mt-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-5 text-center">
-                          <div className="font-mono-data text-4xl font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                            00:{String(hookSeconds).padStart(2, '0')}
-                          </div>
-                          <div className="w-full h-2 rounded-full bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] overflow-hidden mt-3">
-                            <motion.div
-                              animate={{ width: `${(hookSeconds / 15) * 100}%` }}
-                              transition={{ duration: 0.25 }}
-                              className="h-full bg-[#F59E0B]"
-                            />
+                          <div className="relative inline-flex items-center justify-center w-24 h-24">
+                            <svg className="w-24 h-24 -rotate-90" viewBox="0 0 96 96" aria-hidden="true">
+                              <circle
+                                cx="48"
+                                cy="48"
+                                r="40"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="5"
+                                className="text-[#E2E8F0] dark:text-white/[0.08]"
+                              />
+                              <motion.circle
+                                cx="48"
+                                cy="48"
+                                r="40"
+                                fill="none"
+                                stroke={hookSeconds <= 5 && hookRunning ? '#FF5A36' : '#F59E0B'}
+                                strokeWidth="5"
+                                strokeLinecap="round"
+                                strokeDasharray={2 * Math.PI * 40}
+                                animate={{
+                                  strokeDashoffset: 2 * Math.PI * 40 * (1 - hookSeconds / 15),
+                                }}
+                                transition={{ duration: 0.25, ease: 'linear' }}
+                              />
+                            </svg>
+                            <div
+                              className={`absolute font-mono-data tabular-nums text-2xl font-bold ${
+                                hookSeconds <= 5 && hookRunning
+                                  ? 'text-[#FF5A36]'
+                                  : 'text-[#0F172A] dark:text-[#F8FAFC]'
+                              }`}
+                            >
+                              {String(hookSeconds).padStart(2, '0')}s
+                            </div>
                           </div>
                           <div className="mt-4 flex items-center justify-center gap-2.5">
                             <motion.button
@@ -2551,9 +2637,23 @@ export default function Home({
                             </motion.button>
                           </div>
                           {hookCompleted && (
-                            <p className="mt-3 text-xs font-semibold text-[#B45309] dark:text-[#FBBF24]">
-                              15s hook done! Take it to the 60s Pitch Room.
-                            </p>
+                            <motion.div
+                              initial={
+                                prefersReducedMotion
+                                  ? { opacity: 0 }
+                                  : { scale: 1.4, rotate: -6, opacity: 0 }
+                              }
+                              animate={
+                                prefersReducedMotion
+                                  ? { opacity: 1 }
+                                  : { scale: 1, rotate: -2, opacity: 1 }
+                              }
+                              transition={{ type: 'spring', stiffness: 420, damping: 20 }}
+                              className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFFBEB] dark:bg-[#F59E0B]/[0.12] border border-[#F59E0B]/40 font-mono-data text-xs font-bold text-[#B45309] dark:text-[#FBBF24]"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Hooked &middot; Take it to the 60s Pitch Room</span>
+                            </motion.div>
                           )}
                         </div>
                       </div>
@@ -2743,13 +2843,19 @@ export default function Home({
                       <div className="h-3.5 w-full rounded-full bg-[#EFF6FF] dark:bg-[#3B82F6]/25 overflow-hidden flex border border-[#E2E8F0] dark:border-white/[0.08]">
                         <motion.div
                           initial={{ width: 0 }}
-                          animate={{ width: `${pollForPct}%` }}
+                          animate={{
+                            width: `${pollForPct}%`,
+                            scaleY: pollForPct >= pollAgainstPct ? [1, 1.18, 1] : 1,
+                          }}
                           transition={{ type: 'spring', stiffness: 220, damping: 26 }}
                           className="h-full bg-[#FF5A36]"
                         />
                         <motion.div
                           initial={{ width: 0 }}
-                          animate={{ width: `${pollAgainstPct}%` }}
+                          animate={{
+                            width: `${pollAgainstPct}%`,
+                            scaleY: pollAgainstPct > pollForPct ? [1, 1.18, 1] : 1,
+                          }}
                           transition={{ type: 'spring', stiffness: 220, damping: 26 }}
                           className="h-full bg-[#3B82F6]"
                         />
@@ -3244,13 +3350,68 @@ export default function Home({
                           : 'bg-[#F5F7FB]/80 dark:bg-[#141C2E] border-[#E2E8F0] dark:border-white/[0.08] text-[#475569] dark:text-[#94A3B8]'
                       }`}
                     >
-                      <CheckCircle2
-                        className={`w-4 h-4 shrink-0 ${
-                          done ? 'text-[#10B981]' : 'text-[#E2E8F0] dark:text-[#374054]'
-                        }`}
-                      />
+                      {done ? (
+                        <svg viewBox="0 0 16 16" className="w-4 h-4 text-[#10B981] shrink-0" fill="none" aria-hidden="true">
+                          <motion.path
+                            d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            initial={{ pathLength: 0 }}
+                            animate={{ pathLength: 1 }}
+                            transition={{ duration: 0.35, ease: 'easeOut' }}
+                          />
+                        </svg>
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-[#E2E8F0] dark:text-[#374054]" />
+                      )}
                       <span className={done ? 'font-semibold' : ''}>{q.label}</span>
                     </div>
+                  );
+                })}
+              </div>
+
+              {/* Today's 3 Daily Quests (with Stage Pass Goal Quest #1) */}
+              <div className="pt-3 border-t border-[#E2E8F0] dark:border-white/[0.08] space-y-1.5">
+                <div className="flex items-center justify-between font-mono-data text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#8B9AB1]">
+                  <span>Today&apos;s Daily Quests</span>
+                  <span className="text-[#10B981]">{passport.dailyCompleted.length}/3</span>
+                </div>
+                {passport.dailyQuests.map((dq) => {
+                  const done = passport.dailyCompleted.includes(dq.id);
+                  return (
+                    <button
+                      key={dq.id}
+                      type="button"
+                      onClick={() => {
+                        setQuestOpen(false);
+                        navigateTo(dq.tab, dq.payload);
+                      }}
+                      className={`w-full text-left flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-[11px] border ${
+                        done
+                          ? 'bg-[#ECFDF5] dark:bg-[#10B981]/10 border-[#10B981]/30 text-[#0F172A] dark:text-[#F8FAFC]'
+                          : 'bg-[#F5F7FB]/80 dark:bg-[#141C2E] border-[#E2E8F0] dark:border-white/[0.08] text-[#475569] dark:text-[#94A3B8] hover:border-[#FF5A36]/40'
+                      }`}
+                    >
+                      {done ? (
+                        <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 text-[#10B981] shrink-0" fill="none" aria-hidden="true">
+                          <motion.path
+                            d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            initial={{ pathLength: 0 }}
+                            animate={{ pathLength: 1 }}
+                            transition={{ duration: 0.35, ease: 'easeOut' }}
+                          />
+                        </svg>
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0 opacity-40" />
+                      )}
+                      <span className="truncate">{dq.label}</span>
+                    </button>
                   );
                 })}
               </div>

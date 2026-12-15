@@ -22,6 +22,7 @@ import {
   Zap,
   Volume2,
   X,
+  Star,
 } from 'lucide-react';
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 import HiddenSpark from '../components/HiddenSpark';
@@ -1716,9 +1717,37 @@ export default function PracticeArena({
                             <CheckCircle2 className="w-4 h-4" />
                             <span>Filler-Word X-Ray Scorecard</span>
                           </span>
-                          <span className="font-mono-data text-xs font-bold text-[#FF5A36]">
-                            +50 XP Earned
-                          </span>
+                          <div className="flex items-center gap-2.5">
+                            <div className="inline-flex items-center gap-0.5" aria-label="Session star rating">
+                              {[1, 2, 3, 4, 5].map((starIdx) => {
+                                const filled = starIdx <= Math.max(1, Math.min(5, Math.round(scorecard.fluencyScore / 20)));
+                                return (
+                                  <motion.span
+                                    key={starIdx}
+                                    initial={prefersReducedMotion ? { opacity: 0 } : { scale: 0, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    transition={{
+                                      type: 'spring',
+                                      stiffness: 420,
+                                      damping: 18,
+                                      delay: starIdx * 0.08,
+                                    }}
+                                  >
+                                    <Star
+                                      className={`w-3.5 h-3.5 ${
+                                        filled
+                                          ? 'text-[#F59E0B] fill-[#F59E0B]'
+                                          : 'text-[#64748B] opacity-35'
+                                      }`}
+                                    />
+                                  </motion.span>
+                                );
+                              })}
+                            </div>
+                            <span className="font-mono-data text-xs font-bold text-[#FF5A36]">
+                              +50 XP Earned
+                            </span>
+                          </div>
                         </div>
 
                         {/* 4 Animated Score Meters */}

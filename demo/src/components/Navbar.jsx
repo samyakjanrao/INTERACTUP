@@ -626,10 +626,24 @@ export default function Navbar({
                   </span>
                 )}
                 {passport.comboMultiplier > 1 && comboSecLeft > 0 && (
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#FF5A36] text-[#0B0F1A] font-mono-data text-[10px] font-bold tabular-nums">
+                  <span className="relative overflow-hidden inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#FF5A36] text-[#0B0F1A] font-mono-data text-[10px] font-bold tabular-nums">
                     <Zap className="w-2.5 h-2.5" />
                     <span>x{passport.comboMultiplier}</span>
+                    <span
+                      aria-hidden="true"
+                      style={{ width: `${Math.min(100, Math.round((comboSecLeft / 25) * 100))}%` }}
+                      className="absolute bottom-0 left-0 h-[1.5px] bg-[#0B0F1A]/60 transition-[width] duration-300"
+                    />
                   </span>
+                )}
+                {!prefersReducedMotion && pillPop && (
+                  <motion.span
+                    aria-hidden="true"
+                    initial={{ x: '-120%' }}
+                    animate={{ x: '220%' }}
+                    transition={{ duration: 0.7, ease: 'easeOut' }}
+                    className="pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/15 to-transparent -skew-x-12"
+                  />
                 )}
               </motion.button>
 
@@ -780,13 +794,22 @@ export default function Navbar({
                       {passport.totalXp} XP
                     </span>
                   </div>
-                  <div className="h-3 rounded-full bg-[#F5F7FB] dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] overflow-hidden">
+                  <div className="relative h-3 rounded-full bg-[#F5F7FB] dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${passport.rank.progressPct}%` }}
                       transition={{ type: 'spring', stiffness: 240, damping: 26 }}
-                      className="h-full bg-[#FF5A36]"
-                    />
+                      className="relative h-full bg-[#FF5A36] overflow-hidden"
+                    >
+                      {!prefersReducedMotion && pillPop && (
+                        <motion.span
+                          initial={{ x: '-100%' }}
+                          animate={{ x: '200%' }}
+                          transition={{ duration: 0.7, ease: 'easeOut' }}
+                          className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                        />
+                      )}
+                    </motion.div>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                     <p className="font-mono-data text-xs text-[#475569] dark:text-[#8B9AB1]">
@@ -842,7 +865,11 @@ export default function Navbar({
                           key={st.id}
                           type="button"
                           initial={false}
-                          animate={stamped ? { scale: [1, 1.08, 1] } : { scale: 1 }}
+                          animate={
+                            stamped && !prefersReducedMotion
+                              ? { scale: [1.6, 1], rotate: [-8, -3] }
+                              : { scale: 1, rotate: 0 }
+                          }
                           transition={{ type: 'spring', stiffness: 420, damping: 22 }}
                           onClick={() => {
                             setDrawerOpen(false);
@@ -899,11 +926,22 @@ export default function Navbar({
                           }`}
                         >
                           <span className="inline-flex items-center gap-2 min-w-0">
-                            <CheckCircle2
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                done ? 'text-[#10B981]' : 'text-[#8B9AB1] opacity-50'
-                              }`}
-                            />
+                            {done ? (
+                              <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 text-[#10B981] shrink-0" fill="none" aria-hidden="true">
+                                <motion.path
+                                  d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  initial={{ pathLength: 0 }}
+                                  animate={{ pathLength: 1 }}
+                                  transition={{ duration: 0.35, ease: 'easeOut' }}
+                                />
+                              </svg>
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#8B9AB1] opacity-50" />
+                            )}
                             <span className={`truncate ${done ? 'font-semibold' : ''}`}>
                               {q.label}
                             </span>
@@ -932,6 +970,11 @@ export default function Navbar({
                       return (
                         <div
                           key={badge.id}
+                          style={
+                            unlocked
+                              ? { boxShadow: `0 0 24px -10px ${badge.accent}55` }
+                              : undefined
+                          }
                           className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 ${
                             unlocked
                               ? badge.softBg
@@ -946,7 +989,7 @@ export default function Navbar({
                                   style={{ color: badge.accent }}
                                 />
                               ) : (
-                                <Lock className="w-4 h-4 text-[#94A3B8] shrink-0" />
+                                <Lock className="w-4 h-4 text-[#94A3B8] opacity-40 shrink-0" />
                               )}
                               <span className="font-mono-data text-[10px] uppercase tracking-wider opacity-80">
                                 {unlocked ? 'Unlocked' : 'Locked'}
