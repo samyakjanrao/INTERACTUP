@@ -49,8 +49,13 @@ const AUDIENCE_THEMES = {
     accent: '#FF5A36',
     softBg: '#FFF2EE',
     pillActiveClass:
-      'bg-[#FFF2EE] border-[#FF5A36]/40 dark:bg-[#FF5A36]/[0.08] dark:border-[#FF5A36]/30',
-    sliderAfterClass: 'bg-[#FFF2EE] dark:bg-[#141C2E]',
+      'bg-[#FFF2EE] border-[#FF5A36]/40 dark:bg-[#FF5A36]/[0.08] dark:border-[#FF5A36]/25',
+    borderClass: 'dark:border-[#FF5A36]/25',
+    softOverlayClass: 'dark:bg-[#FF5A36]/[0.08]',
+    badgeClass:
+      'bg-[#FFF2EE] dark:bg-[#FF5A36]/[0.08] border border-[#FF5A36]/30 dark:border-[#FF5A36]/25 text-[#B83214] dark:text-[#FF8A70]',
+    ctaClass: 'bg-[#FF5A36] hover:bg-[#e84b28] text-[#0B0F1A]',
+    sliderAfterClass: 'bg-[#FFF2EE] dark:bg-[#111624]',
     darkSoftBg: 'rgba(255, 90, 54, 0.08)',
     washRgb: '255, 90, 54',
     onAccent: '#0B0F1A',
@@ -64,8 +69,14 @@ const AUDIENCE_THEMES = {
     accent: '#3B82F6',
     softBg: '#EFF6FF',
     pillActiveClass:
-      'bg-[#EFF6FF] border-[#3B82F6]/40 dark:bg-[#3B82F6]/[0.08] dark:border-[#3B82F6]/30',
-    sliderAfterClass: 'bg-[#EFF6FF] dark:bg-[#141C2E]',
+      'bg-[#EFF6FF] border-[#3B82F6]/40 dark:bg-[#3B82F6]/[0.08] dark:border-[#3B82F6]/25',
+    borderClass: 'dark:border-[#3B82F6]/25',
+    softOverlayClass: 'dark:bg-[#3B82F6]/[0.08]',
+    badgeClass:
+      'bg-[#EFF6FF] dark:bg-[#3B82F6]/[0.08] border border-[#3B82F6]/30 dark:border-[#3B82F6]/25 text-[#1D4ED8] dark:text-[#7EA6FF]',
+    ctaClass:
+      'bg-[#2563EB] dark:bg-[#3B82F6] hover:bg-[#1d4ed8] dark:hover:bg-[#60A5FA] text-white dark:text-[#0B0F1A]',
+    sliderAfterClass: 'bg-[#EFF6FF] dark:bg-[#111624]',
     darkSoftBg: 'rgba(59, 130, 246, 0.08)',
     washRgb: '59, 130, 246',
     onAccent: '#0B0F1A',
@@ -79,8 +90,13 @@ const AUDIENCE_THEMES = {
     accent: '#10B981',
     softBg: '#ECFDF5',
     pillActiveClass:
-      'bg-[#ECFDF5] border-[#10B981]/40 dark:bg-[#10B981]/[0.08] dark:border-[#10B981]/30',
-    sliderAfterClass: 'bg-[#ECFDF5] dark:bg-[#141C2E]',
+      'bg-[#ECFDF5] border-[#10B981]/40 dark:bg-[#10B981]/[0.08] dark:border-[#10B981]/25',
+    borderClass: 'dark:border-[#10B981]/25',
+    softOverlayClass: 'dark:bg-[#10B981]/[0.08]',
+    badgeClass:
+      'bg-[#ECFDF5] dark:bg-[#10B981]/[0.08] border border-[#10B981]/30 dark:border-[#10B981]/25 text-[#047857] dark:text-[#34D399]',
+    ctaClass: 'bg-[#10B981] hover:bg-[#059669] text-[#0B0F1A]',
+    sliderAfterClass: 'bg-[#ECFDF5] dark:bg-[#111624]',
     darkSoftBg: 'rgba(16, 185, 129, 0.08)',
     washRgb: '16, 185, 129',
     onAccent: '#0B0F1A',
@@ -94,8 +110,13 @@ const AUDIENCE_THEMES = {
     accent: '#F59E0B',
     softBg: '#FFFBEB',
     pillActiveClass:
-      'bg-[#FFFBEB] border-[#F59E0B]/40 dark:bg-[#F59E0B]/[0.08] dark:border-[#F59E0B]/30',
-    sliderAfterClass: 'bg-[#FFFBEB] dark:bg-[#141C2E]',
+      'bg-[#FFFBEB] border-[#F59E0B]/40 dark:bg-[#F59E0B]/[0.08] dark:border-[#F59E0B]/25',
+    borderClass: 'dark:border-[#F59E0B]/25',
+    softOverlayClass: 'dark:bg-[#F59E0B]/[0.08]',
+    badgeClass:
+      'bg-[#FFFBEB] dark:bg-[#F59E0B]/[0.08] border border-[#F59E0B]/30 dark:border-[#F59E0B]/25 text-[#92400E] dark:text-[#FBBF24]',
+    ctaClass: 'bg-[#F59E0B] hover:bg-[#d97706] text-[#0B0F1A]',
+    sliderAfterClass: 'bg-[#FFFBEB] dark:bg-[#111624]',
     darkSoftBg: 'rgba(245, 158, 11, 0.08)',
     washRgb: '245, 158, 11',
     onAccent: '#0B0F1A',
@@ -837,6 +858,7 @@ export default function Home({
   onAudienceChange,
 }) {
   const { role: passRole, passMeta, clearPass, openGate } = useStagePass();
+  const prefersReducedMotion = useReducedMotion();
 
   // Active Audience Mode
   const [activeAudience, setActiveAudience] = useState(
@@ -844,19 +866,30 @@ export default function Home({
       (passRole && AUDIENCE_THEMES[passRole] ? passRole : null) ||
       (initialAudience && AUDIENCE_THEMES[initialAudience] ? initialAudience : 'students')
   );
+  const [headlineMode, setHeadlineMode] = useState(() => (passRole ? 'audience' : 'universal'));
   const theme = AUDIENCE_THEMES[activeAudience] || AUDIENCE_THEMES.students;
+  const headlineKey = headlineMode === 'universal' ? 'universal' : activeAudience;
+  const activeHeadline =
+    interactupData.HERO_HEADLINES?.[headlineKey] ||
+    interactupData.HERO_HEADLINES?.universal || {
+      line1: 'One free stage.',
+      line2: 'Four ways to build real momentum.',
+      accent: '#FF5A36',
+    };
 
   useEffect(() => {
     if (passRole && AUDIENCE_THEMES[passRole]) {
       setActiveAudience(passRole);
+      setHeadlineMode('audience');
     }
   }, [passRole]);
 
   useEffect(() => {
     if (initialAudience && AUDIENCE_THEMES[initialAudience]) {
       setActiveAudience(initialAudience);
+      if (passRole) setHeadlineMode('audience');
     }
-  }, [initialAudience, navTimestamp]);
+  }, [initialAudience, navTimestamp, passRole]);
 
   useEffect(() => {
     onAudienceChange?.(activeAudience);
@@ -952,6 +985,7 @@ export default function Home({
   );
 
   const handleSelectAudience = (audId, e) => {
+    setHeadlineMode('audience');
     if (audId === activeAudience) return;
     setActiveAudience(audId);
     awardXp(10, null, e);
@@ -1248,7 +1282,7 @@ export default function Home({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.9, ease: 'easeOut' }}
               style={{ left: pop.x, top: pop.y, backgroundColor: pop.color }}
-              className="fixed -translate-x-1/2 px-2.5 py-1 rounded-full text-white font-mono-data text-xs font-bold"
+              className="fixed -translate-x-1/2 px-2.5 py-1 rounded-full text-[#0B0F1A] font-mono-data text-xs font-bold"
             >
               +{pop.amount} XP
             </motion.div>
@@ -1337,40 +1371,66 @@ export default function Home({
             </motion.div>
           </motion.div>
 
-          {/* Choreographed Masked Hero Entrance */}
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] leading-[1.06] max-w-4xl">
-            <span className="block overflow-hidden pb-1">
-              <motion.span
-                initial={{ y: '100%', opacity: 0 }}
-                animate={introComplete ? { y: '0%', opacity: 1 } : { y: '100%', opacity: 0 }}
-                transition={{ duration: 0.55, delay: 0.0, ease: [0.22, 1, 0.36, 1] }}
-                className="block"
+          {/* Choreographed Dynamic Masked Hero Headline (zero CLS min-height) */}
+          <div
+            className="min-h-[5.5rem] sm:min-h-[6.8rem] lg:min-h-[8.6rem] max-w-4xl flex items-start"
+            aria-live="polite"
+          >
+            <AnimatePresence mode="wait">
+              <motion.h1
+                key={headlineKey}
+                className="font-display text-4xl sm:text-5xl lg:text-[3.75rem] font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] leading-[1.08] [text-wrap:balance] w-full"
               >
-                Speak without fear.
-              </motion.span>
-            </span>
-            <span className="block overflow-hidden pb-1">
-              <motion.span
-                initial={{ y: '100%', opacity: 0 }}
-                animate={introComplete ? { y: '0%', opacity: 1 } : { y: '100%', opacity: 0 }}
-                transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-                className="block"
-              >
-                Lead real projects.
-              </motion.span>
-            </span>
-            <span className="block overflow-hidden pb-1">
-              <motion.span
-                initial={{ y: '100%', opacity: 0 }}
-                animate={introComplete ? { y: '0%', opacity: 1 } : { y: '100%', opacity: 0 }}
-                transition={{ duration: 0.55, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                style={{ color: theme.accent }}
-                className="block transition-colors duration-300"
-              >
-                Build across India.
-              </motion.span>
-            </span>
-          </h1>
+                <span className="block overflow-hidden pb-1">
+                  <motion.span
+                    initial={prefersReducedMotion ? { opacity: 0 } : { y: '105%', opacity: 0 }}
+                    animate={
+                      introComplete
+                        ? prefersReducedMotion
+                          ? { opacity: 1 }
+                          : { y: '0%', opacity: 1 }
+                        : prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { y: '105%', opacity: 0 }
+                    }
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0, transition: { duration: 0.2 } }
+                        : { y: '-105%', opacity: 0, transition: { duration: 0.35, ease: [0.76, 0, 0.24, 1] } }
+                    }
+                    transition={{ duration: 0.6, delay: 0.0, ease: [0.22, 1, 0.36, 1] }}
+                    className="block"
+                  >
+                    {activeHeadline.line1}
+                  </motion.span>
+                </span>
+                <span className="block overflow-hidden pb-1">
+                  <motion.span
+                    initial={prefersReducedMotion ? { opacity: 0 } : { y: '105%', opacity: 0 }}
+                    animate={
+                      introComplete
+                        ? prefersReducedMotion
+                          ? { opacity: 1 }
+                          : { y: '0%', opacity: 1 }
+                        : prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { y: '105%', opacity: 0 }
+                    }
+                    exit={
+                      prefersReducedMotion
+                        ? { opacity: 0, transition: { duration: 0.2 } }
+                        : { y: '-105%', opacity: 0, transition: { duration: 0.35, ease: [0.76, 0, 0.24, 1] } }
+                    }
+                    transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                    style={{ color: activeHeadline.accent }}
+                    className="block transition-colors duration-300"
+                  >
+                    {activeHeadline.line2}
+                  </motion.span>
+                </span>
+              </motion.h1>
+            </AnimatePresence>
+          </div>
 
           <motion.p
             initial={{ opacity: 0, y: 18 }}
@@ -1434,7 +1494,10 @@ export default function Home({
                   <span className="text-[#CBD5E1] dark:text-white/15">|</span>
                   <button
                     type="button"
-                    onClick={() => clearPass()}
+                    onClick={() => {
+                      clearPass();
+                      setHeadlineMode('universal');
+                    }}
                     className="font-mono-data text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]"
                   >
                     Reset
@@ -1583,9 +1646,18 @@ export default function Home({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.24, ease: 'easeOut' }}
-                  className="rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 lg:p-10"
+                  className={`relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#FF5A36]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]`}
                   style={{ borderTop: '4px solid #FF5A36' }}
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 dark:bg-[#FF5A36]/[0.08]"
+                    style={{
+                      maskImage: 'radial-gradient(ellipse 80% 55% at 20% 0%, black 0%, transparent 75%)',
+                      WebkitMaskImage:
+                        'radial-gradient(ellipse 80% 55% at 20% 0%, black 0%, transparent 75%)',
+                    }}
+                  />
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                     <div>
                       <span className="font-mono-data text-xs font-semibold uppercase tracking-widest text-[#B83214] dark:text-[#FF8A70]">
@@ -1779,7 +1851,7 @@ export default function Home({
                             type="button"
                             whileTap={{ scale: 0.96 }}
                             onClick={handleDrawTopic}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A] text-xs font-semibold hover:opacity-90"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F172A] dark:bg-[#1E293B] border border-transparent dark:border-white/15 text-white dark:text-[#F8FAFC] text-xs font-semibold hover:opacity-90 dark:hover:bg-[#293548] transition-colors"
                           >
                             <Shuffle className="w-3.5 h-3.5" />
                             <span>Draw Prompt</span>
@@ -1837,9 +1909,18 @@ export default function Home({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.24, ease: 'easeOut' }}
-                  className="rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 lg:p-10"
+                  className="relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#3B82F6]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]"
                   style={{ borderTop: '4px solid #3B82F6' }}
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 dark:bg-[#3B82F6]/[0.08]"
+                    style={{
+                      maskImage: 'radial-gradient(ellipse 80% 55% at 20% 0%, black 0%, transparent 75%)',
+                      WebkitMaskImage:
+                        'radial-gradient(ellipse 80% 55% at 20% 0%, black 0%, transparent 75%)',
+                    }}
+                  />
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                     <div>
                       <span className="font-mono-data text-xs font-semibold uppercase tracking-widest text-[#1D4ED8] dark:text-[#7EA6FF]">
@@ -1853,7 +1934,7 @@ export default function Home({
                       type="button"
                       whileTap={{ scale: 0.96 }}
                       onClick={() => navigateTo('partners', { openModal: true })}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#EFF6FF] dark:bg-[#3B82F6]/15 border border-[#3B82F6]/30 text-[#1D4ED8] dark:text-[#7EA6FF] text-sm font-semibold shrink-0"
+                      className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-sm font-semibold shrink-0 ${AUDIENCE_THEMES.colleges.badgeClass}`}
                     >
                       <span>Partner With Us</span>
                       <ArrowUpRight className="w-4 h-4" />
@@ -1876,7 +1957,7 @@ export default function Home({
                             onClick={() => togglePerk(perk.id)}
                             className={`w-full text-left rounded-2xl border p-4 transition-colors flex items-start gap-3.5 ${
                               checked
-                                ? 'bg-[#EFF6FF] dark:bg-[#3B82F6]/15 border-[#3B82F6]/45'
+                                ? 'bg-[#EFF6FF] dark:bg-[#3B82F6]/[0.08] border-[#3B82F6]/45 dark:border-[#3B82F6]/30'
                                 : 'bg-[#F5F7FB]/80 dark:bg-[#141C2E] border-[#E2E8F0] dark:border-white/[0.08]'
                             }`}
                           >
@@ -1995,9 +2076,18 @@ export default function Home({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.24, ease: 'easeOut' }}
-                  className="rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 lg:p-10"
+                  className="relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#10B981]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]"
                   style={{ borderTop: '4px solid #10B981' }}
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 dark:bg-[#10B981]/[0.08]"
+                    style={{
+                      maskImage: 'radial-gradient(ellipse 80% 55% at 20% 0%, black 0%, transparent 75%)',
+                      WebkitMaskImage:
+                        'radial-gradient(ellipse 80% 55% at 20% 0%, black 0%, transparent 75%)',
+                    }}
+                  />
                   <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
                     <div>
                       <span className="font-mono-data text-xs font-semibold uppercase tracking-widest text-[#047857] dark:text-[#34D399]">
@@ -2136,7 +2226,7 @@ export default function Home({
                         </svg>
 
                         {/* Floating Hub Stat Badge */}
-                        <div className="mt-2 rounded-xl bg-[#ECFDF5] dark:bg-[#10B981]/15 border border-[#10B981]/30 px-3.5 py-2.5">
+                        <div className="mt-2 rounded-xl bg-[#ECFDF5] dark:bg-[#10B981]/[0.08] border border-[#10B981]/30 dark:border-[#10B981]/25 px-3.5 py-2.5">
                           <div className="font-mono-data text-xs font-bold text-[#047857] dark:text-[#34D399]">
                             {activeHubData.city} &middot; {activeHubData.tracks}
                           </div>
@@ -2226,9 +2316,18 @@ export default function Home({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.24, ease: 'easeOut' }}
-                  className="rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 lg:p-10"
+                  className="relative overflow-hidden rounded-3xl bg-[#FFFFFF] dark:bg-[#111624] border border-[#E2E8F0] dark:border-[#F59E0B]/25 p-6 sm:p-8 lg:p-10 shadow-[var(--card-shadow)]"
                   style={{ borderTop: '4px solid #F59E0B' }}
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 dark:bg-[#F59E0B]/[0.08]"
+                    style={{
+                      maskImage: 'radial-gradient(ellipse 80% 55% at 20% 0%, black 0%, transparent 75%)',
+                      WebkitMaskImage:
+                        'radial-gradient(ellipse 80% 55% at 20% 0%, black 0%, transparent 75%)',
+                    }}
+                  />
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
                     <div>
                       <span className="font-mono-data text-xs font-semibold uppercase tracking-widest text-[#B45309] dark:text-[#FBBF24]">
@@ -2239,7 +2338,7 @@ export default function Home({
                       </h2>
                     </div>
 
-                    <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#FFFBEB] dark:bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#92400E] dark:text-[#FBBF24] text-xs font-semibold shrink-0">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#FFFBEB] dark:bg-[#F59E0B]/[0.08] border border-[#F59E0B]/35 dark:border-[#F59E0B]/25 text-[#92400E] dark:text-[#FBBF24] text-xs font-semibold shrink-0">
                       <Clock className="w-3.5 h-3.5" />
                       <span>Next Impromptu Clash Starts In</span>
                       <span className="font-mono-data font-bold">{formatHMS(clashSeconds)}</span>
@@ -2358,7 +2457,7 @@ export default function Home({
                         onClick={() =>
                           navigateTo('projects', { subTab: 'startup', focusId: 'pitch-timer-panel' })
                         }
-                        className="group mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A] font-semibold text-sm hover:opacity-90"
+                        className="group mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#0F172A] dark:bg-[#1E293B] border border-transparent dark:border-white/15 text-white dark:text-[#F8FAFC] font-semibold text-sm hover:opacity-90 dark:hover:bg-[#293548] transition-colors"
                       >
                         <span>Open Startup Tracks</span>
                         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -2429,7 +2528,7 @@ export default function Home({
           >
             <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-[#E2E8F0] dark:border-white/[0.08]">
               <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-[#FFF2EE] dark:bg-[#FF5A36]/15 border border-[#FF5A36]/30 text-[#B83214] dark:text-[#FF8A70] flex items-center justify-center">
+                <span className="w-9 h-9 rounded-xl bg-[#FFF2EE] dark:bg-[#FF5A36]/[0.08] border border-[#FF5A36]/30 dark:border-[#FF5A36]/25 text-[#B83214] dark:text-[#FF8A70] flex items-center justify-center">
                   <Scale className="w-4 h-4" />
                 </span>
                 <div>
@@ -2623,6 +2722,10 @@ export default function Home({
               style={{ clipPath: `inset(0 ${100 - sliderPct}% 0 0)` }}
               className={`absolute inset-0 p-6 sm:p-10 flex flex-col justify-between ${theme.sliderAfterClass}`}
             >
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 ${theme.softOverlayClass}`}
+              />
               <div className="flex items-center justify-start">
                 <span
                   style={{ backgroundColor: theme.accent, color: theme.onAccent }}

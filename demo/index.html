@@ -18,11 +18,14 @@
       (function () {
         try {
           var saved = localStorage.getItem('interactup-theme');
-          if (saved !== 'light') {
+          var isLight = saved === 'light';
+          if (!isLight) {
             document.documentElement.classList.add('dark');
           } else {
             document.documentElement.classList.remove('dark');
           }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isLight ? '#F5F7FB' : '#060911');
         } catch (e) {
           document.documentElement.classList.add('dark');
         }

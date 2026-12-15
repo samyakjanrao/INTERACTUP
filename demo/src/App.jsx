@@ -88,24 +88,19 @@ function AppShell({ phase, setPhase, showIntro, setShowIntro }) {
     } else {
       root.classList.remove('dark');
     }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', isDark ? '#060911' : '#F5F7FB');
+    }
+    try {
+      localStorage.setItem('interactup-theme', isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
   }, [isDark]);
 
   const handleToggleTheme = () => {
-    setIsDark((prev) => {
-      const next = !prev;
-      const root = document.documentElement;
-      if (next) {
-        root.classList.add('dark');
-      } else {
-        root.classList.remove('dark');
-      }
-      try {
-        localStorage.setItem('interactup-theme', next ? 'dark' : 'light');
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
+    setIsDark((prev) => !prev);
   };
 
   useEffect(() => {
@@ -225,6 +220,10 @@ function AppShell({ phase, setPhase, showIntro, setShowIntro }) {
     activeTab === 'home'
       ? PILLAR_RGB_BY_AUDIENCE[homeAudience] || '255, 90, 54'
       : PILLAR_RGB_BY_TAB[activeTab] || '59, 130, 246';
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--active-pillar-rgb', activePillarRgb);
+  }, [activePillarRgb]);
 
   return (
     <MotionConfig reducedMotion="user">

@@ -729,7 +729,8 @@ export function installPassportStorageBridge() {
       const isPageKey =
         typeof key === 'string' &&
         key.startsWith('interactup-') &&
-        key !== PASSPORT_STORAGE_KEY;
+        key !== PASSPORT_STORAGE_KEY &&
+        key !== 'interactup-theme';
       const before = isPageKey ? buildSnapshot() : null;
       originalSetItem.call(this, key, value);
       if (isPageKey && before) {
