@@ -16,9 +16,12 @@ import {
   Send,
   Layers,
 } from 'lucide-react';
-import { motion, AnimatePresence, LayoutGroup, useInView } from 'framer-motion';
+import { motion, AnimatePresence, LayoutGroup, useInView, useReducedMotion } from 'framer-motion';
 import Modal from '../components/ui/Modal';
 import HiddenSpark from '../components/HiddenSpark';
+import StatTile from '../components/ui/StatTile';
+import ToolShell from '../components/ui/ToolShell';
+import { GoalNudgeTag } from '../context/StagePassContext';
 
 // === DEVELOPER 2 & 3 WORKSPACE ===
 // Partners & Impact Desk: Campus Chapter & ROI Calculator, Interactive Impact Proof Dashboard,
@@ -511,6 +514,7 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
     setModalSubmitted(true);
     awardPartnerXp(25, modalSourceBadge, modalSubmitBtnRef.current);
   };
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <div className="min-h-screen bg-transparent text-[#475569] dark:text-[#94A3B8] py-8 sm:py-12 [overflow-x:clip]">
@@ -535,26 +539,42 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* ================================================================= */}
-        {/* COMPACT PARTNERS HUD + GLIDING SUB-TABS                           */}
+        {/* COMPACT PARTNERS HUD + STICKY GLIDING SUB-TABS                    */}
         {/* ================================================================= */}
-        <section
+        <motion.section
           id="partners-hero-panel"
           tabIndex={-1}
-          className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 space-y-6 focus:outline-none"
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] shadow-[var(--card-shadow)] p-6 sm:p-8 space-y-6 focus:outline-none"
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 font-mono-data text-xs font-semibold uppercase tracking-widest text-[#1D4ED8] dark:text-[#7EA6FF]">
-                <Layers className="w-3.5 h-3.5" />
-                <span>PARTNERS &amp; IMPACT DESK</span>
+              <span className="inline-flex items-center gap-2 font-mono-data text-xs font-semibold uppercase tracking-widest text-[#047857] dark:text-[#34D399]">
+                <Layers className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>05 / PARTNERS &amp; IMPACT DESK</span>
               </span>
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] mt-2">
-                Institutional Impact &amp; Pan-India Partnerships
-              </h1>
+              <div className="overflow-hidden mt-2">
+                <motion.h1
+                  initial={prefersReducedMotion ? { opacity: 0 } : { y: '100%', opacity: 0 }}
+                  animate={{ y: '0%', opacity: 1 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em]"
+                >
+                  Institutional Impact &amp; Pan-India Partnerships
+                </motion.h1>
+              </div>
               <p className="text-sm sm:text-base text-[#475569] dark:text-[#94A3B8] mt-2 leading-relaxed">
                 Built for college leadership, corporate audit partners, and ecosystem sponsors
                 backing measurable youth execution across 45+ cities.
               </p>
+
+              <div className="mt-5 grid grid-cols-3 gap-2.5">
+                <StatTile value={45} suffix="+" label="Partner Campuses" accentColor="#10B981" />
+                <StatTile value={6000} suffix="+" label="Active Youth" accentColor="#3B82F6" />
+                <StatTile value={partnerProgress.xp} suffix=" XP" label="Partner XP" accentColor="#F59E0B" />
+              </div>
             </div>
 
             {/* Partner Explorer Pill */}
@@ -564,7 +584,7 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
                   Partner Explorer
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono-data text-xs font-bold px-2.5 py-1 rounded-full bg-[#EFF6FF] dark:bg-[#3B82F6]/20 text-[#1D4ED8] dark:text-[#7EA6FF]">
+                  <span className="font-mono-data text-xs font-bold px-2.5 py-1 rounded-full bg-[#ECFDF5] dark:bg-[#10B981]/15 text-[#047857] dark:text-[#34D399] tabular-nums">
                     {partnerProgress.xp} XP
                   </span>
                   <HiddenSpark sparkId="spark-partners" accent="#10B981" />
@@ -594,56 +614,55 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
               </div>
             </div>
           </div>
+        </motion.section>
 
-          {/* Gliding 4-Pill Sub-Tab Bar */}
-          <div className="pt-5 border-t border-[#E2E8F0] dark:border-white/[0.08]">
-            <LayoutGroup id="partners-impact-tabs">
-              <div
-                role="tablist"
-                aria-label="Partners and Impact Zones"
-                className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08]"
-              >
-                {[
-                  { id: 'chapters', label: 'College Chapters', Icon: GraduationCap, fill: '#3B82F6', ink: '#FFFFFF' },
-                  { id: 'impact', label: 'Impact Report', Icon: BarChart3, fill: '#10B981', ink: '#0F172A' },
-                  { id: 'committee', label: 'National Committee', Icon: Users, fill: '#3B82F6', ink: '#FFFFFF' },
-                  { id: 'brands', label: 'Brand Partnerships', Icon: Briefcase, fill: '#10B981', ink: '#0F172A' },
-                ].map((tab) => {
-                  const active = subTab === tab.id;
-                  const Icon = tab.Icon;
-                  return (
-                    <motion.button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() => setSubTab(tab.id)}
-                      style={{ color: active ? tab.ink : undefined }}
-                      className={`relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
-                        active
-                          ? ''
-                          : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="partnersImpactSubTab"
-                          transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                          style={{ backgroundColor: tab.fill }}
-                          className="absolute inset-0 rounded-xl"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <Icon className="relative z-10 w-4 h-4" />
-                      <span className="relative z-10">{tab.label}</span>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </LayoutGroup>
-          </div>
-        </section>
+        {/* Sticky Gliding 4-Pill Local Sub-Nav */}
+        <div className="sticky top-[4.25rem] z-30 rounded-2xl bg-white/85 dark:bg-[#0E1422]/85 backdrop-blur-xl border border-[#E2E8F0] dark:border-white/[0.08] px-3 py-2 shadow-sm">
+          <LayoutGroup id="partners-impact-tabs">
+            <div
+              role="tablist"
+              aria-label="Partners and Impact Zones"
+              className="inline-flex flex-wrap gap-1"
+            >
+              {[
+                { id: 'chapters', label: 'College Chapters', Icon: GraduationCap, fill: '#3B82F6', textClass: 'text-white dark:text-[#0B0F1A]' },
+                { id: 'impact', label: 'Impact Report', Icon: BarChart3, fill: '#10B981', textClass: 'text-[#0B0F1A]' },
+                { id: 'committee', label: 'National Committee', Icon: Users, fill: '#3B82F6', textClass: 'text-white dark:text-[#0B0F1A]' },
+                { id: 'brands', label: 'Brand Partnerships', Icon: Briefcase, fill: '#10B981', textClass: 'text-[#0B0F1A]' },
+              ].map((tab) => {
+                const active = subTab === tab.id;
+                const Icon = tab.Icon;
+                return (
+                  <motion.button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => setSubTab(tab.id)}
+                    className={`relative min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
+                      active
+                        ? tab.textClass
+                        : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="partnersImpactSubTab"
+                        transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                        style={{ backgroundColor: tab.fill }}
+                        className="absolute inset-0 rounded-xl"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon className="relative z-10 w-4 h-4" />
+                    <span className="relative z-10">{tab.label}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
+        </div>
 
         {/* ================================================================= */}
         {/* SUB-TAB VIEWS                                                     */}
@@ -662,15 +681,20 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
               className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
             >
               {/* Left 7 Cols: Interactive Campus Configurator */}
-              <div className="lg:col-span-7 rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 space-y-6">
-                <div>
-                  <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#7EA6FF]">
-                    Campus Chapter &amp; ROI Calculator
-                  </span>
-                  <h2 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-1">
-                    Configure Your Campus MOU
-                  </h2>
-                </div>
+              <div id="partners-campus-panel" className="lg:col-span-7">
+                <ToolShell
+                  toolCode="TOOL 01"
+                  title="Campus Chapter & ROI Calculator"
+                  description="Slide campus strength and toggle benefits to compute projected annual speaking and audit impact."
+                  Icon={GraduationCap}
+                  pillar="emerald"
+                  xpReward={20}
+                  completed={partnerProgress.badges.includes('Campus Champion')}
+                  difficulty={1}
+                  timeEstimate="1 min"
+                  featureId="campus-roi"
+                >
+                <div className="space-y-6">
 
                 {/* Campus Size Slider */}
                 <div className="rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-5 space-y-3">
@@ -749,10 +773,12 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
                     );
                   })}
                 </div>
+                </div>
+                </ToolShell>
               </div>
 
               {/* Right 5 Cols (Sticky): Live Projected Annual Campus Impact Card */}
-              <aside className="lg:col-span-5 lg:sticky lg:top-24 h-fit rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] border-t-4 border-t-[#3B82F6] p-6 sm:p-7 space-y-5">
+              <aside className="lg:col-span-5 lg:sticky lg:top-36 h-fit rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] border-t-4 border-t-[#3B82F6] p-6 sm:p-7 space-y-5">
                 <div className="pb-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
                   <span className="font-mono-data text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#7EA6FF]">
                     Live Projection
@@ -907,7 +933,7 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
                     type="button"
                     whileTap={{ scale: 0.97 }}
                     onClick={handleCopyImpactSummary}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A] text-xs font-semibold shrink-0"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F172A] dark:bg-[#1E293B] border border-transparent dark:border-white/15 text-white dark:text-[#F8FAFC] text-xs font-semibold shrink-0"
                   >
                     {copiedImpact ? (
                       <>
@@ -961,6 +987,24 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
                           </div>
                         </div>
                       ))}
+                      {/* Scroll-Drawn SVG Trajectory Line */}
+                      <div className="pt-2 flex items-center justify-between gap-4 rounded-2xl bg-[#F5F7FB] dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] px-4 py-3">
+                        <span className="font-mono-data text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8]">
+                          Pan-India Execution Trajectory (2024 &rarr; 2026)
+                        </span>
+                        <svg width="160" height="28" viewBox="0 0 160 28" fill="none" aria-hidden="true">
+                          <motion.path
+                            d="M4 24 C 36 22, 58 14, 88 12 C 115 10, 134 5, 156 3"
+                            stroke="#10B981"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            initial={prefersReducedMotion ? { pathLength: 1 } : { pathLength: 0 }}
+                            whileInView={{ pathLength: 1 }}
+                            viewport={{ once: true, amount: 0.5 }}
+                            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                          />
+                        </svg>
+                      </div>
                     </div>
                   </motion.div>
                 </AnimatePresence>
@@ -1168,21 +1212,32 @@ export default function PartnersImpact({ initialOpenModal = false, navTimestamp 
                 })}
               </div>
 
-              {/* Dynamic Deliverables & Timeline Preview Panel */}
+              {/* Dynamic Deliverables & Timeline Preview Panel (Clip-Path Wipe + Goal Nudge) */}
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeCollab.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0.4, clipPath: 'inset(0 100% 0 0)' }
+                  }
+                  animate={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : { opacity: 1, clipPath: 'inset(0 0% 0 0)' }
+                  }
                   exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2 }}
-                  className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] border-l-4 border-l-[#10B981] p-6 sm:p-8 space-y-6"
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="card-edge-sweep rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] border-l-4 border-l-[#10B981] p-6 sm:p-8 space-y-6"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E2E8F0] dark:border-white/[0.08]">
                     <div>
-                      <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#047857] dark:text-[#34D399]">
-                        Selected Model &middot; Turnaround: {activeCollab.turnaround}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#047857] dark:text-[#34D399]">
+                          Selected Model &middot; Turnaround: {activeCollab.turnaround}
+                        </span>
+                        <GoalNudgeTag featureId="brand-partners" />
+                      </div>
                       <h2 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-0.5">
                         {activeCollab.title}
                       </h2>

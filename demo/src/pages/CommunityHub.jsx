@@ -25,10 +25,14 @@ import {
   MessageSquare,
   Compass,
   Play,
+  Sun,
+  Moon,
 } from 'lucide-react';
-import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
+import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 import Modal from '../components/ui/Modal';
 import HiddenSpark from '../components/HiddenSpark';
+import StatTile from '../components/ui/StatTile';
+import { GoalNudgeTag } from '../context/StagePassContext';
 
 // === DEVELOPER 2 WORKSPACE ===
 // Community & Events Hub: Build Your InteractUp Stack (Personal Club Pass), Event Gallery Breakdown Mode +
@@ -834,6 +838,20 @@ export default function CommunityHub() {
   const [actionModal, setActionModal] = useState(null);
   const [actionForm, setActionForm] = useState({ name: '', email: '', orgOrCity: '' });
   const [actionSent, setActionSent] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+
+  // Compute local hour decimal for the 24h timezone strip marker
+  const tzHourInfo = useMemo(() => {
+    const now = new Date();
+    const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
+    const localMinutes = ((utcMinutes + activeTz.offsetMinutes) % 1440 + 1440) % 1440;
+    const hour24 = Math.floor(localMinutes / 60);
+    const min = localMinutes % 60;
+    const pct = Math.min(96, Math.max(4, (localMinutes / 1440) * 100));
+    const isDay = hour24 >= 6 && hour24 < 19;
+    const formatted = `${String(hour24).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    return { pct, isDay, formatted };
+  }, [activeTz]);
 
   const openActionModal = (cfg) => {
     setActionModal(cfg);
@@ -869,28 +887,46 @@ export default function CommunityHub() {
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* ================================================================= */}
-        {/* COMPACT COMMUNITY HUD + GLIDING SUB-TABS                          */}
+        {/* COMPACT COMMUNITY HUD + STICKY GLIDING SUB-TABS                   */}
         {/* ================================================================= */}
-        <section className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 space-y-6">
+        <motion.section
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] shadow-[var(--card-shadow)] p-6 sm:p-8 space-y-6"
+        >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-2 font-mono-data text-xs font-semibold uppercase tracking-widest text-[#92400E] dark:text-[#FBBF24]">
                 <Globe className="w-3.5 h-3.5 text-[#F59E0B]" />
-                <span>INTERACTUP COMMUNITY &amp; EVENTS HUB</span>
+                <span>04 / INTERACTUP COMMUNITY &amp; EVENTS HUB</span>
               </span>
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] mt-2">
-                13+ Ecosystems. Live Showcases. Global Pulse.
-              </h1>
+              <div className="overflow-hidden mt-2">
+                <motion.h1
+                  initial={prefersReducedMotion ? { opacity: 0 } : { y: '100%', opacity: 0 }}
+                  animate={{ y: '0%', opacity: 1 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em]"
+                >
+                  13+ Ecosystems. Live Showcases. Global Pulse.
+                </motion.h1>
+              </div>
               <p className="text-sm sm:text-base text-[#475569] dark:text-[#94A3B8] mt-2 leading-relaxed">
                 India&apos;s free, stream-agnostic peer network connecting 6,000+ students, working
                 professionals, and founders across 45+ campuses and international chapters.
               </p>
+
+              <div className="mt-5 grid grid-cols-3 gap-2.5">
+                <StatTile value={13} suffix="+" label="Ecosystem Wings" accentColor="#F59E0B" />
+                <StatTile value={6000} suffix="+" label="Global Members" accentColor="#10B981" />
+                <StatTile value={communityState.xp} suffix=" XP" label="Community XP" accentColor="#FF5A36" />
+              </div>
             </div>
 
             {/* Community Explorer Pill */}
             <div className="rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-4 space-y-3 lg:min-w-[360px]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono-data text-xs font-bold px-2.5 py-1 rounded-full bg-[#FFFBEB] dark:bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#92400E] dark:text-[#FBBF24]">
+                <span className="font-mono-data text-xs font-bold px-2.5 py-1 rounded-full bg-[#FFFBEB] dark:bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#92400E] dark:text-[#FBBF24] tabular-nums">
                   {communityState.xp} Community XP
                 </span>
 
@@ -932,56 +968,55 @@ export default function CommunityHub() {
               </div>
             </div>
           </div>
+        </motion.section>
 
-          {/* Gliding 4-Pill Sub-Tab Bar */}
-          <div className="pt-5 border-t border-[#E2E8F0] dark:border-white/[0.08]">
-            <LayoutGroup id="community-hub-tabs">
-              <div
-                role="tablist"
-                aria-label="Community Hub Zones"
-                className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08]"
-              >
-                {[
-                  { id: 'ecosystems', label: '13+ Ecosystems', Icon: Users, fill: '#F59E0B', ink: '#0F172A' },
-                  { id: 'gallery', label: 'Event Gallery', Icon: Play, fill: '#FF5A36', ink: '#FFFFFF' },
-                  { id: 'immersion', label: 'New Delhi Immersion', Icon: Compass, fill: '#F59E0B', ink: '#0F172A' },
-                  { id: 'announcements', label: 'Announcements', Icon: Bell, fill: '#3B82F6', ink: '#FFFFFF' },
-                ].map((tab) => {
-                  const active = subTab === tab.id;
-                  const Icon = tab.Icon;
-                  return (
-                    <motion.button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() => setSubTab(tab.id)}
-                      style={{ color: active ? tab.ink : undefined }}
-                      className={`relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
-                        active
-                          ? ''
-                          : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="communityHubSubTab"
-                          transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                          style={{ backgroundColor: tab.fill }}
-                          className="absolute inset-0 rounded-xl"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <Icon className="relative z-10 w-4 h-4" />
-                      <span className="relative z-10">{tab.label}</span>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </LayoutGroup>
-          </div>
-        </section>
+        {/* Sticky Gliding 4-Pill Local Sub-Nav */}
+        <div className="sticky top-[4.25rem] z-30 rounded-2xl bg-white/85 dark:bg-[#0E1422]/85 backdrop-blur-xl border border-[#E2E8F0] dark:border-white/[0.08] px-3 py-2 shadow-sm">
+          <LayoutGroup id="community-hub-tabs">
+            <div
+              role="tablist"
+              aria-label="Community Hub Zones"
+              className="inline-flex flex-wrap gap-1"
+            >
+              {[
+                { id: 'ecosystems', label: '13+ Ecosystems', Icon: Users, fill: '#F59E0B', textClass: 'text-[#0B0F1A]' },
+                { id: 'gallery', label: 'Event Gallery', Icon: Play, fill: '#FF5A36', textClass: 'text-[#0B0F1A]' },
+                { id: 'immersion', label: 'New Delhi Immersion', Icon: Compass, fill: '#F59E0B', textClass: 'text-[#0B0F1A]' },
+                { id: 'announcements', label: 'Announcements', Icon: Bell, fill: '#3B82F6', textClass: 'text-white dark:text-[#0B0F1A]' },
+              ].map((tab) => {
+                const active = subTab === tab.id;
+                const Icon = tab.Icon;
+                return (
+                  <motion.button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => setSubTab(tab.id)}
+                    className={`relative min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
+                      active
+                        ? tab.textClass
+                        : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="communityHubSubTab"
+                        transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                        style={{ backgroundColor: tab.fill }}
+                        className="absolute inset-0 rounded-xl"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon className="relative z-10 w-4 h-4" />
+                    <span className="relative z-10">{tab.label}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
+        </div>
 
         {/* ================================================================= */}
         {/* SUB-TAB CONTENT                                                   */}
@@ -1000,28 +1035,39 @@ export default function CommunityHub() {
               className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
             >
               {/* Left 8 Cols: Filterable 13 Initiatives */}
-              <div className="lg:col-span-8 space-y-5">
+              <div id="community-ecosystems-panel" className="lg:col-span-8 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap gap-2">
-                    {STACK_CATEGORIES.map((cat) => {
-                      const active = ecoCategory === cat.id;
-                      return (
-                        <motion.button
-                          key={cat.id}
-                          type="button"
-                          whileTap={{ scale: 0.97 }}
-                          onClick={() => setEcoCategory(cat.id)}
-                          className={`px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors ${
-                            active
-                              ? 'bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A] border-transparent'
-                              : 'bg-[#FFFFFF] dark:bg-[#0E1422] border-[#E2E8F0] dark:border-white/[0.08] text-[#475569] dark:text-[#94A3B8]'
-                          }`}
-                        >
-                          {cat.label}
-                        </motion.button>
-                      );
-                    })}
-                  </div>
+                  <LayoutGroup id="eco-category-pills">
+                    <div className="flex flex-wrap gap-2">
+                      {STACK_CATEGORIES.map((cat) => {
+                        const active = ecoCategory === cat.id;
+                        return (
+                          <motion.button
+                            key={cat.id}
+                            type="button"
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => setEcoCategory(cat.id)}
+                            className={`relative px-3.5 py-2 rounded-full text-xs font-semibold transition-colors ${
+                              active
+                                ? 'text-white dark:text-[#0B0F1A]'
+                                : 'bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] text-[#475569] dark:text-[#94A3B8]'
+                            }`}
+                          >
+                            {active && (
+                              <motion.span
+                                layoutId="ecoCategoryPill"
+                                transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                                className="absolute inset-0 rounded-full bg-[#0F172A] dark:bg-[#F59E0B]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span className="relative z-10">{cat.label}</span>
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  </LayoutGroup>
+                  <GoalNudgeTag featureId="ecosystems-stack" />
                 </div>
 
                 {stackCapAlert && (
@@ -1255,25 +1301,38 @@ export default function CommunityHub() {
               className="space-y-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-2">
-                  {GALLERY_FILTER_PILLS.map((pill) => {
-                    const active = galleryFilter === pill;
-                    return (
-                      <motion.button
-                        key={pill}
-                        type="button"
-                        whileTap={{ scale: 0.97 }}
-                        onClick={() => setGalleryFilter(pill)}
-                        className={`px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
-                          active
-                            ? 'bg-[#FF5A36] text-[#0B0F1A] border-[#FF5A36]'
-                            : 'bg-[#FFFFFF] dark:bg-[#0E1422] border-[#E2E8F0] dark:border-white/[0.08] text-[#475569] dark:text-[#94A3B8]'
-                        }`}
-                      >
-                        {pill}
-                      </motion.button>
-                    );
-                  })}
+                <div className="flex flex-wrap items-center gap-2">
+                  <LayoutGroup id="gallery-filter-pills">
+                    <div className="flex flex-wrap gap-2">
+                      {GALLERY_FILTER_PILLS.map((pill) => {
+                        const active = galleryFilter === pill;
+                        return (
+                          <motion.button
+                            key={pill}
+                            type="button"
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => setGalleryFilter(pill)}
+                            className={`relative px-4 py-2 rounded-full text-xs font-semibold transition-colors ${
+                              active
+                                ? 'text-[#0B0F1A]'
+                                : 'bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] text-[#475569] dark:text-[#94A3B8]'
+                            }`}
+                          >
+                            {active && (
+                              <motion.span
+                                layoutId="galleryFilterPill"
+                                transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                                className="absolute inset-0 rounded-full bg-[#FF5A36]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span className="relative z-10">{pill}</span>
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  </LayoutGroup>
+                  <GoalNudgeTag featureId="event-gallery" />
                 </div>
 
                 <span className="font-mono-data text-xs text-[#475569] dark:text-[#94A3B8]">
@@ -1379,10 +1438,13 @@ export default function CommunityHub() {
               <div className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] border-l-4 border-l-[#F59E0B] p-6 sm:p-8 space-y-6">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 font-mono-data text-xs font-bold uppercase tracking-wider text-[#92400E] dark:text-[#FBBF24]">
-                      <MapPin className="w-3.5 h-3.5 text-[#F59E0B]" />
-                      <span>UNIVERSITY IMMERSION &middot; NEW DELHI EDITION</span>
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono-data text-xs font-bold uppercase tracking-wider text-[#92400E] dark:text-[#FBBF24]">
+                        <MapPin className="w-3.5 h-3.5 text-[#F59E0B]" />
+                        <span>UNIVERSITY IMMERSION &middot; NEW DELHI EDITION</span>
+                      </span>
+                      <GoalNudgeTag featureId="delhi-immersion" />
+                    </div>
                     <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] mt-1.5">
                       3-Day Experiential Sprint in the Capital
                     </h2>
@@ -1564,66 +1626,101 @@ export default function CommunityHub() {
               transition={{ duration: 0.22, ease: 'easeOut' }}
               className="space-y-6"
             >
-              {/* 1-Click Global Timezone Switcher + Saved Filter */}
-              <div className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-2">
-                  <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#7EA6FF] flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span>Live Global Timezone Switcher</span>
-                  </span>
-                  <LayoutGroup id="global-tz-switcher">
-                    <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08]">
-                      {TIMEZONES.map((tz) => {
-                        const active = tz.id === activeTzId;
-                        return (
-                          <button
-                            key={tz.id}
-                            type="button"
-                            onClick={() => setActiveTzId(tz.id)}
-                            className={`relative px-3 py-1.5 rounded-xl font-mono-data text-xs font-semibold transition-colors ${
-                              active
-                                ? 'text-white'
-                                : 'text-[#475569] dark:text-[#94A3B8]'
-                            }`}
-                          >
-                            {active && (
-                              <motion.span
-                                layoutId="timezoneSwitcherPill"
-                                transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                                className="absolute inset-0 rounded-xl bg-[#3B82F6]"
-                                aria-hidden="true"
-                              />
-                            )}
-                            <span className="relative z-10">{tz.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </LayoutGroup>
+              {/* 1-Click Global Timezone Switcher + 24h Gliding Sun/Moon Strip */}
+              <div className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="space-y-2">
+                    <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#7EA6FF] flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>Live Global Timezone Switcher</span>
+                    </span>
+                    <LayoutGroup id="global-tz-switcher">
+                      <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08]">
+                        {TIMEZONES.map((tz) => {
+                          const active = tz.id === activeTzId;
+                          return (
+                            <button
+                              key={tz.id}
+                              type="button"
+                              onClick={() => setActiveTzId(tz.id)}
+                              className={`relative px-3 py-1.5 rounded-xl font-mono-data text-xs font-semibold transition-colors ${
+                                active
+                                  ? 'text-white dark:text-[#0B0F1A]'
+                                  : 'text-[#475569] dark:text-[#94A3B8]'
+                              }`}
+                            >
+                              {active && (
+                                <motion.span
+                                  layoutId="timezoneSwitcherPill"
+                                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                                  className="absolute inset-0 rounded-xl bg-[#2563EB] dark:bg-[#3B82F6]"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span className="relative z-10">{tz.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </LayoutGroup>
+                  </div>
+
+                  {/* All Updates vs My Saved Schedule Toggle */}
+                  <div className="inline-flex p-1 rounded-xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] self-start lg:self-auto">
+                    {[
+                      { id: 'all', label: `All Updates (${ANNOUNCEMENT_EVENTS.length})` },
+                      { id: 'saved', label: `My Saved Schedule (${communityState.savedRsvpIds.length})` },
+                    ].map((opt) => {
+                      const active = scheduleFilter === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setScheduleFilter(opt.id)}
+                          className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                            active
+                              ? 'bg-[#0F172A] dark:bg-[#1E293B] text-white dark:text-[#F8FAFC]'
+                              : 'text-[#475569] dark:text-[#94A3B8]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                {/* All Updates vs My Saved Schedule Toggle */}
-                <div className="inline-flex p-1 rounded-xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] self-start lg:self-auto">
-                  {[
-                    { id: 'all', label: `All Updates (${ANNOUNCEMENT_EVENTS.length})` },
-                    { id: 'saved', label: `My Saved Schedule (${communityState.savedRsvpIds.length})` },
-                  ].map((opt) => {
-                    const active = scheduleFilter === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setScheduleFilter(opt.id)}
-                        className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                          active
-                            ? 'bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A]'
-                            : 'text-[#475569] dark:text-[#94A3B8]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
+                {/* 24h Visual Strip with Gliding Sun/Moon Marker */}
+                <div className="pt-2 border-t border-[#E2E8F0] dark:border-white/[0.08]">
+                  <div className="flex items-center justify-between font-mono-data text-[11px] text-[#475569] dark:text-[#8B9AB1] mb-2">
+                    <span>00:00</span>
+                    <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {activeTz.id} Local Time: {tzHourInfo.formatted} ({tzHourInfo.isDay ? 'Day' : 'Night'})
+                    </span>
+                    <span>24:00</span>
+                  </div>
+                  <div className="relative h-7 rounded-full bg-[#F5F7FB] dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] overflow-hidden">
+                    {/* Day window tint (06:00 - 18:00 -> 25% to 75%) */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-[25%] right-[25%] bg-[#F59E0B]/[0.10] border-x border-[#F59E0B]/20"
+                    />
+                    <motion.div
+                      animate={{ left: `${tzHourInfo.pct}%` }}
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 280, damping: 26 }
+                      }
+                      className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/20 flex items-center justify-center shadow-sm"
+                    >
+                      {tzHourInfo.isDay ? (
+                        <Sun className="w-3.5 h-3.5 text-[#F59E0B]" />
+                      ) : (
+                        <Moon className="w-3.5 h-3.5 text-[#60A5FA]" />
+                      )}
+                    </motion.div>
+                  </div>
                 </div>
               </div>
 

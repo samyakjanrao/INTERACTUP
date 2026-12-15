@@ -120,7 +120,9 @@ export default function GamificationLayer() {
       if (detail.type === 'badge' && detail.badge) {
         if (!prefersReducedMotion) {
           try {
-            navigator.vibrate?.(12);
+            if (navigator.userActivation?.hasBeenActive) {
+              navigator.vibrate?.(12);
+            }
           } catch {
             // ignore
           }
@@ -142,7 +144,9 @@ export default function GamificationLayer() {
       if (detail.type === 'rankup' && detail.rank) {
         if (!prefersReducedMotion) {
           try {
-            navigator.vibrate?.(12);
+            if (navigator.userActivation?.hasBeenActive) {
+              navigator.vibrate?.(12);
+            }
           } catch {
             // ignore
           }

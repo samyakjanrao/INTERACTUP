@@ -21,9 +21,12 @@ import {
   Check,
   Layers,
 } from 'lucide-react';
-import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
+import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 import Modal from '../components/ui/Modal';
 import HiddenSpark from '../components/HiddenSpark';
+import StatTile from '../components/ui/StatTile';
+import ToolShell from '../components/ui/ToolShell';
+import { GoalNudgeTag } from '../context/StagePassContext';
 import * as interactupData from '../data/interactupData';
 
 // === DEVELOPER 2 WORKSPACE ===
@@ -609,6 +612,7 @@ export default function ProjectsHub({
   const ringR = 54;
   const ringCirc = 2 * Math.PI * ringR;
   const ringOffset = ringCirc * (1 - pitchSeconds / Math.max(1, totalPitchSecs));
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <div className="min-h-screen bg-transparent text-[#475569] dark:text-[#94A3B8] py-8 sm:py-12">
@@ -633,21 +637,39 @@ export default function ProjectsHub({
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* ================================================================= */}
-        {/* COMPACT EXECUTION HUD + GLIDING SUB-TABS                          */}
+        {/* COMPACT EXECUTION HUD + STICKY GLIDING SUB-TABS                   */}
         {/* ================================================================= */}
-        <section className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 space-y-6">
+        <motion.section
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] shadow-[var(--card-shadow)] p-6 sm:p-8 space-y-6"
+        >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-2xl">
               <span className="inline-flex items-center gap-2 font-mono-data text-xs font-semibold uppercase tracking-widest text-[#1D4ED8] dark:text-[#7EA6FF]">
                 <Layers className="w-3.5 h-3.5" />
-                <span>PROJECTS &amp; STARTUPS EXECUTION HUB</span>
+                <span>03 / PROJECTS &amp; STARTUPS EXECUTION HUB</span>
               </span>
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] mt-2">
-                Real-World Execution &amp; Venture Lab
-              </h1>
+              <div className="overflow-hidden mt-2">
+                <motion.h1
+                  initial={prefersReducedMotion ? { opacity: 0 } : { y: '100%', opacity: 0 }}
+                  animate={{ y: '0%', opacity: 1 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em]"
+                >
+                  Real-World Execution &amp; Venture Lab
+                </motion.h1>
+              </div>
               <p className="text-sm sm:text-base text-[#475569] dark:text-[#94A3B8] mt-2 leading-relaxed">
                 Run pan-India corporate audits, stress-test startup pitches, and sharpen hard skills.
               </p>
+
+              <div className="mt-5 grid grid-cols-3 gap-2.5">
+                <StatTile value={120} suffix="+" label="Live Showcases" accentColor="#3B82F6" />
+                <StatTile value={projectTracks.length} label="Audit Tracks" accentColor="#10B981" />
+                <StatTile value={hubProgress.xp} suffix=" XP" label="Hub XP" accentColor="#F59E0B" />
+              </div>
             </div>
 
             {/* Execution Progress Pill */}
@@ -657,7 +679,7 @@ export default function ProjectsHub({
                   Execution Progress
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono-data text-xs font-bold px-2.5 py-1 rounded-full bg-[#EFF6FF] dark:bg-[#3B82F6]/20 text-[#1D4ED8] dark:text-[#7EA6FF]">
+                  <span className="font-mono-data text-xs font-bold px-2.5 py-1 rounded-full bg-[#EFF6FF] dark:bg-[#3B82F6]/20 text-[#1D4ED8] dark:text-[#7EA6FF] tabular-nums">
                     {hubProgress.xp} Hub XP
                   </span>
                   <HiddenSpark sparkId="spark-projects" accent="#3B82F6" />
@@ -684,62 +706,62 @@ export default function ProjectsHub({
               </div>
             </div>
           </div>
+        </motion.section>
 
-          {/* Gliding Sub-Tab Bar */}
-          <div className="pt-5 border-t border-[#E2E8F0] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
-            <LayoutGroup id="projects-hub-tabs">
-              <div
-                role="tablist"
-                aria-label="Projects and Startups Zones"
-                className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08]"
-              >
-                {[
-                  { id: 'live', label: 'Live Projects', Icon: Briefcase, fill: '#3B82F6', ink: '#FFFFFF' },
-                  { id: 'startup', label: 'Startup Launch', Icon: Rocket, fill: '#10B981', ink: '#0F172A' },
-                  { id: 'nutrients', label: 'Mind Nutrients', Icon: Brain, fill: '#3B82F6', ink: '#FFFFFF' },
-                ].map((tab) => {
-                  const active = subTab === tab.id;
-                  const Icon = tab.Icon;
-                  return (
-                    <motion.button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() => {
-                        if (tab.id !== 'startup') setPitchRunning(false);
-                        setSubTab(tab.id);
-                      }}
-                      style={{ color: active ? tab.ink : undefined }}
-                      className={`relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
-                        active
-                          ? ''
-                          : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="projectsHubSubTab"
-                          transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                          style={{ backgroundColor: tab.fill }}
-                          className="absolute inset-0 rounded-xl"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <Icon className="relative z-10 w-4 h-4" />
-                      <span className="relative z-10">{tab.label}</span>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </LayoutGroup>
+        {/* Sticky Gliding Local Sub-Nav */}
+        <div className="sticky top-[4.25rem] z-30 rounded-2xl bg-white/85 dark:bg-[#0E1422]/85 backdrop-blur-xl border border-[#E2E8F0] dark:border-white/[0.08] px-3 py-2 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <LayoutGroup id="projects-hub-tabs">
+            <div
+              role="tablist"
+              aria-label="Projects and Startups Zones"
+              className="inline-flex flex-wrap gap-1"
+            >
+              {[
+                { id: 'live', label: 'Live Projects', Icon: Briefcase, fillClass: 'bg-[#2563EB] dark:bg-[#3B82F6]', textClass: 'text-white dark:text-[#0B0F1A]' },
+                { id: 'startup', label: 'Startup Launch', Icon: Rocket, fillClass: 'bg-[#10B981]', textClass: 'text-[#0B0F1A]' },
+                { id: 'nutrients', label: 'Mind Nutrients', Icon: Brain, fillClass: 'text-[#0B0F1A] bg-[#2563EB] dark:bg-[#3B82F6]', textClass: 'text-white dark:text-[#0B0F1A]' },
+              ].map((tab) => {
+                const active = subTab === tab.id;
+                const Icon = tab.Icon;
+                return (
+                  <motion.button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => {
+                      if (tab.id !== 'startup') setPitchRunning(false);
+                      setSubTab(tab.id);
+                    }}
+                    className={`relative min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
+                      active
+                        ? tab.textClass
+                        : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="projectsHubSubTab"
+                        transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                        className={`absolute inset-0 rounded-xl ${
+                          tab.id === 'startup' ? 'bg-[#10B981]' : 'bg-[#2563EB] dark:bg-[#3B82F6]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon className="relative z-10 w-4 h-4" />
+                    <span className="relative z-10">{tab.label}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
 
-            <span className="font-mono-data text-xs text-[#475569] dark:text-[#94A3B8]">
-              Open to UG, PG &amp; working fellows across all streams
-            </span>
-          </div>
-        </section>
+          <span className="hidden md:inline font-mono-data text-xs text-[#475569] dark:text-[#94A3B8] pr-1">
+            Open to UG, PG &amp; working fellows across all streams
+          </span>
+        </div>
 
         {/* ================================================================= */}
         {/* SUB-TAB CONTENT                                                   */}
@@ -762,7 +784,21 @@ export default function ProjectsHub({
               {/* Top Asymmetric Bento: Mini Mystery Audit Simulator + Brand Quick-Scope Estimator */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                 {/* UNIQUE FEATURE 1: Mini Mystery Audit Simulator */}
-                <div className="lg:col-span-7 rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] border-l-4 border-l-[#3B82F6] p-6 sm:p-8 flex flex-col justify-between space-y-5">
+                <div className="lg:col-span-7 flex flex-col">
+                  <ToolShell
+                    toolCode="TOOL 01"
+                    title="Mini Mystery Audit Simulator"
+                    description="Toggle real retail inspection checks and submit a standardized store scorecard."
+                    Icon={ClipboardCheck}
+                    pillar="blue"
+                    xpReward={20}
+                    completed={hubProgress.badges.includes('Field Auditor')}
+                    difficulty={2}
+                    timeEstimate="1 min"
+                    featureId="mystery-audit"
+                    className="h-full flex-1 flex flex-col justify-between"
+                  >
+                  <div className="flex flex-col justify-between space-y-5">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
                       <div className="flex items-center gap-2">
@@ -905,6 +941,8 @@ export default function ProjectsHub({
                       </motion.div>
                     )}
                   </div>
+                  </div>
+                  </ToolShell>
                 </div>
 
                 {/* Corporate Quick-Scope Estimator */}
@@ -1186,20 +1224,30 @@ export default function ProjectsHub({
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                 {/* UNIQUE FEATURE 2: Structured 60-Second Elevator Pitch Pacer */}
-                <div
-                  id="pitch-timer-panel"
-                  tabIndex={-1}
-                  className="lg:col-span-7 rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] border-l-4 border-l-[#10B981] p-6 sm:p-8 flex flex-col justify-between space-y-6 focus:outline-none"
-                >
+                <div id="pitch-timer-panel" tabIndex={-1} className="lg:col-span-7 focus:outline-none flex flex-col">
+                  <ToolShell
+                    toolCode="TOOL 02"
+                    title="Structured 60-Second Elevator Pitch Pacer"
+                    description="Run a timed 4-beat investor pitch with live urgency cues and fast 12s demo mode."
+                    Icon={Rocket}
+                    pillar="emerald"
+                    xpReward={25}
+                    completed={hubProgress.badges.includes('Pitch Tested')}
+                    difficulty={3}
+                    timeEstimate="12-60s"
+                    featureId="pitch-pacer"
+                    className="h-full flex-1 flex flex-col justify-between"
+                  >
+                  <div className="flex flex-col justify-between space-y-6">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
                       <div>
                         <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#047857] dark:text-[#34D399]">
                           Founder Pitch Room
                         </span>
-                        <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-0.5">
-                          Structured 60-Second Elevator Pitch Pacer
-                        </h2>
+                        <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-0.5">
+                          4-Beat Pitch Clock
+                        </h3>
                       </div>
 
                       <motion.button
@@ -1346,6 +1394,8 @@ export default function ProjectsHub({
                       </div>
                     </div>
                   </div>
+                  </div>
+                  </ToolShell>
                 </div>
 
                 {/* UNIQUE FEATURE 3: 1-Click "Tough VC / Judge Question" Generator */}
@@ -1508,15 +1558,27 @@ export default function ProjectsHub({
               className="space-y-8"
             >
               {/* UNIQUE FEATURE 4: "5-Minute Skill Micro-Quizzes" */}
-              <div className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] border-l-4 border-l-[#3B82F6] p-6 sm:p-8 space-y-6">
+              <ToolShell
+                toolCode="TOOL 03"
+                title="5-Minute Skill Micro-Quizzes"
+                description="Solve Finance, AI, and Strategy practitioner cases to unlock Fast-Track invites."
+                Icon={Brain}
+                pillar="blue"
+                xpReward={20}
+                completed={solvedQuizIds.length >= 1}
+                difficulty={2}
+                timeEstimate="5 min"
+                featureId="projects-hub"
+              >
+              <div className="space-y-6">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#E2E8F0] dark:border-white/[0.08]">
                   <div>
                     <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#7EA6FF]">
                       MIND NUTRIENTS &middot; HARD SKILLS: FINANCIAL VALUATIONS, AI TOOLS &amp; BUSINESS STRATEGY
                     </span>
-                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-1">
-                      5-Minute Skill Micro-Quizzes
-                    </h2>
+                    <h3 className="font-display text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC] mt-1">
+                      Select a Practitioner Module
+                    </h3>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
@@ -1687,6 +1749,7 @@ export default function ProjectsHub({
                   </motion.div>
                 </AnimatePresence>
               </div>
+              </ToolShell>
 
               {/* Upcoming Invite-Only Peer Tracks (Numbered Editorial Rows) */}
               <div className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8">

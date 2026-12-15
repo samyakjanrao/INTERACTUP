@@ -32,7 +32,7 @@ import {
   Target,
   Ticket,
 } from 'lucide-react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 import { NAV_TABS } from '../data/interactupData';
 import { useStagePass } from '../context/StagePassContext';
 import {
@@ -54,9 +54,65 @@ const TAB_ICONS = {
 
 const COMMAND_DESTINATIONS = [
   {
+    id: 'cmd-tab-home',
+    title: 'Home — 4 Audience Workspaces',
+    section: 'Hub',
+    group: 'Tabs',
+    keywords: 'home students colleges companies communities workspaces',
+    tab: 'home',
+    payload: {},
+    Icon: Home,
+    color: '#FF5A36',
+  },
+  {
+    id: 'cmd-tab-practice',
+    title: 'Practice Arena',
+    section: 'Hub',
+    group: 'Tabs',
+    keywords: 'practice arena speaking studio booth streak matches',
+    tab: 'practice',
+    payload: {},
+    Icon: Mic,
+    color: '#FF5A36',
+  },
+  {
+    id: 'cmd-tab-projects',
+    title: 'Projects & Startups',
+    section: 'Hub',
+    group: 'Tabs',
+    keywords: 'projects startups audits pitch mind nutrients',
+    tab: 'projects',
+    payload: {},
+    Icon: Briefcase,
+    color: '#3B82F6',
+  },
+  {
+    id: 'cmd-tab-community',
+    title: 'Community & Events',
+    section: 'Hub',
+    group: 'Tabs',
+    keywords: 'community events ecosystems gallery immersion announcements',
+    tab: 'community',
+    payload: {},
+    Icon: Users,
+    color: '#F59E0B',
+  },
+  {
+    id: 'cmd-tab-partners',
+    title: 'Partners & Impact',
+    section: 'Hub',
+    group: 'Tabs',
+    keywords: 'partners impact college chapters roi committee brands',
+    tab: 'partners',
+    payload: {},
+    Icon: Building2,
+    color: '#10B981',
+  },
+  {
     id: 'cmd-booth',
     title: '30-Second Speak Booth',
     section: 'Practice Arena',
+    group: 'Tools',
     keywords: 'speak booth jam mic recording live demo',
     tab: 'practice',
     payload: { subTab: 'booth', focusId: 'speak-booth-panel' },
@@ -197,6 +253,7 @@ const COMMAND_DESTINATIONS = [
     id: 'cmd-replay-stage-pass',
     title: 'Replay Stage Pass',
     section: 'Actions',
+    group: 'Actions',
     keywords: 'replay stage pass role goal onboarding gate switch',
     action: 'replayStagePass',
     Icon: Ticket,
@@ -206,6 +263,7 @@ const COMMAND_DESTINATIONS = [
     id: 'cmd-replay-intro',
     title: 'Replay Opening Sequence',
     section: 'Actions',
+    group: 'Actions',
     keywords: 'replay intro loader curtain opening animation sequence',
     action: 'replayIntro',
     Icon: RotateCcw,
@@ -215,12 +273,29 @@ const COMMAND_DESTINATIONS = [
     id: 'cmd-toggle-theme',
     title: 'Toggle Theme',
     section: 'Actions',
+    group: 'Actions',
     keywords: 'toggle theme dark light obsidian stage studio alabaster',
     action: 'toggleTheme',
     Icon: Sun,
     color: '#3B82F6',
   },
 ];
+
+function renderHighlightedMatch(text, query) {
+  const q = query.trim();
+  if (!q) return text;
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx === -1) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="bg-[#FF5A36]/25 dark:bg-[#FF5A36]/30 text-inherit rounded px-0.5">
+        {text.slice(idx, idx + q.length)}
+      </mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
+}
 
 export default function Navbar({
   activeTab,
@@ -307,8 +382,10 @@ export default function Navbar({
   const [cmdQuery, setCmdQuery] = useState('');
   const [cmdSelectedIdx, setCmdSelectedIdx] = useState(0);
   const cmdInputRef = useRef(null);
+  const cmdDialogRef = useRef(null);
+  const cmdPrevFocusRef = useRef(null);
 
-  // Global Ctrl+K / Cmd+K and Escape listeners
+  // Global Ctrl+K / Cmd+K and Escape listeners + focus trap
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -320,6 +397,26 @@ export default function Navbar({
       if (e.key === 'Escape') {
         if (cmdOpen) setCmdOpen(false);
         if (drawerOpen) setDrawerOpen(false);
+        return;
+      }
+      if (cmdOpen && e.key === 'Tab' && cmdDialogRef.current) {
+        const focusables = Array.from(
+          cmdDialogRef.current.querySelectorAll(
+            'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !cmdDialogRef.current.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !cmdDialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -328,10 +425,15 @@ export default function Navbar({
 
   useEffect(() => {
     if (cmdOpen) {
+      cmdPrevFocusRef.current = document.activeElement;
       setCmdQuery('');
       setCmdSelectedIdx(0);
       const t = setTimeout(() => cmdInputRef.current?.focus(), 20);
       return () => clearTimeout(t);
+    }
+    if (cmdPrevFocusRef.current && typeof cmdPrevFocusRef.current.focus === 'function') {
+      cmdPrevFocusRef.current.focus();
+      cmdPrevFocusRef.current = null;
     }
     return undefined;
   }, [cmdOpen]);
@@ -400,7 +502,7 @@ export default function Navbar({
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         className={`sticky top-0 z-50 transition-colors duration-300 border-b ${
           scrolled
-            ? 'bg-[#F5F7FB]/85 dark:bg-[#060911]/85 backdrop-blur-xl border-[#E2E8F0] dark:border-white/[0.08]'
+            ? 'bg-white/80 dark:bg-[#060911]/[0.72] backdrop-blur-xl border-[#E2E8F0] dark:border-white/[0.08]'
             : 'bg-transparent border-transparent'
         }`}
       >
@@ -433,13 +535,14 @@ export default function Navbar({
             >
               {NAV_TABS.map((tab) => {
                 const isActive = activeTab === tab.id;
+                const isStamped = passport.stampedTabs.includes(tab.id);
                 return (
                   <a
                     key={tab.id}
                     href={`#${tab.id}`}
                     onClick={(e) => handleLinkClick(e, tab.id)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`relative min-h-[38px] inline-flex items-center px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold transition-colors ${
+                    className={`relative min-h-[38px] inline-flex items-center gap-1.5 px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-sm font-semibold transition-colors ${
                       isActive
                         ? 'text-white dark:text-[#0B0F1A]'
                         : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
@@ -458,6 +561,12 @@ export default function Navbar({
                     <span className="relative z-10 whitespace-nowrap hidden xl:inline">
                       {tab.label}
                     </span>
+                    {isStamped && !isActive && (
+                      <span
+                        title="Visited & stamped"
+                        className="relative z-10 w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0"
+                      />
+                    )}
                   </a>
                 );
               })}
@@ -897,12 +1006,13 @@ export default function Navbar({
             aria-label="Quick Command Launcher"
           >
             <motion.div
+              ref={cmdDialogRef}
               initial={{ opacity: 0, y: -12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
               transition={{ duration: 0.16 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] overflow-hidden shadow-lg"
+              className="w-full max-w-xl rounded-3xl bg-white/95 dark:bg-[#0E1422]/95 backdrop-blur-xl border border-[#E2E8F0] dark:border-white/[0.12] overflow-hidden shadow-2xl"
             >
               {/* Search Input Row */}
               <div className="flex items-center gap-3 px-5 py-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
@@ -913,7 +1023,7 @@ export default function Navbar({
                   value={cmdQuery}
                   onChange={(e) => setCmdQuery(e.target.value)}
                   onKeyDown={handleCommandKeyDown}
-                  placeholder="Jump to Speak Booth, Mystery Audit, Immersion, ROI..."
+                  placeholder="Jump to tabs, Speak Booth, Mystery Audit, Stage Pass..."
                   className="flex-1 bg-transparent text-sm sm:text-base text-[#0F172A] dark:text-[#F8FAFC] placeholder:text-[#94A3B8] focus:outline-none"
                 />
                 <button
@@ -925,60 +1035,89 @@ export default function Navbar({
                 </button>
               </div>
 
-              {/* Command Results List */}
-              <div className="max-h-80 overflow-y-auto p-2 space-y-1">
+              {/* Grouped Command Results List with Gliding Highlight */}
+              <div className="max-h-80 overflow-y-auto p-2 space-y-2">
                 {filteredCommands.length === 0 ? (
                   <div className="py-10 text-center text-sm text-[#475569] dark:text-[#8B9AB1]">
                     No matching destinations found.
                   </div>
                 ) : (
-                  filteredCommands.map((item, idx) => {
-                    const selected = idx === cmdSelectedIdx;
-                    const Icon = item.Icon;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onMouseEnter={() => setCmdSelectedIdx(idx)}
-                        onClick={() => runCommandItem(item)}
-                        className={`w-full text-left px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-3 transition-colors ${
-                          selected
-                            ? 'bg-[#EFF6FF] dark:bg-[#3B82F6]/15'
-                            : 'hover:bg-[#F5F7FB] dark:hover:bg-[#141C2E]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span
-                            style={{ color: item.color }}
-                            className="w-8 h-8 rounded-xl bg-[#F5F7FB] dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] flex items-center justify-center shrink-0"
-                          >
-                            <Icon className="w-4 h-4" />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="font-display font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC] truncate">
-                              {item.title}
-                            </div>
-                            <div className="font-mono-data text-[11px] text-[#475569] dark:text-[#8B9AB1] truncate">
-                              {item.section}
-                            </div>
+                  <LayoutGroup id="cmd-palette-highlight">
+                    {['Tabs', 'Tools', 'Actions'].map((groupName) => {
+                      const itemsInGroup = filteredCommands
+                        .map((item, globalIdx) => ({ item, globalIdx }))
+                        .filter(({ item }) => (item.group || 'Tools') === groupName);
+                      if (itemsInGroup.length === 0) return null;
+                      return (
+                        <div key={groupName} className="space-y-0.5">
+                          <div className="px-3 pt-1.5 pb-1 font-mono-data text-[10px] font-bold uppercase tracking-widest text-[#64748B] dark:text-[#8B9AB1]">
+                            {groupName}
                           </div>
+                          {itemsInGroup.map(({ item, globalIdx }) => {
+                            const selected = globalIdx === cmdSelectedIdx;
+                            const Icon = item.Icon;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onMouseEnter={() => setCmdSelectedIdx(globalIdx)}
+                                onClick={() => runCommandItem(item)}
+                                className="relative w-full text-left px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-3 transition-colors"
+                              >
+                                {selected && (
+                                  <motion.span
+                                    layoutId="cmdPaletteRowActive"
+                                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                                    className="absolute inset-0 rounded-2xl bg-[#EFF6FF] dark:bg-[#3B82F6]/15 border border-[#3B82F6]/25 z-0"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <div className="relative z-10 flex items-center gap-3 min-w-0">
+                                  <span
+                                    style={{ color: item.color }}
+                                    className="w-8 h-8 rounded-xl bg-[#F5F7FB] dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] flex items-center justify-center shrink-0"
+                                  >
+                                    <Icon className="w-4 h-4" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <div className="font-display font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC] truncate">
+                                      {renderHighlightedMatch(item.title, cmdQuery)}
+                                    </div>
+                                    <div className="font-mono-data text-[11px] text-[#475569] dark:text-[#8B9AB1] truncate">
+                                      {renderHighlightedMatch(item.section, cmdQuery)}
+                                    </div>
+                                  </div>
+                                </div>
+                                <ArrowRight
+                                  className={`relative z-10 w-4 h-4 shrink-0 ${
+                                    selected
+                                      ? 'text-[#2563EB] dark:text-[#60A5FA]'
+                                      : 'text-[#8B9AB1] opacity-50'
+                                  }`}
+                                />
+                              </button>
+                            );
+                          })}
                         </div>
-                        <ArrowRight
-                          className={`w-4 h-4 shrink-0 ${
-                            selected
-                              ? 'text-[#2563EB] dark:text-[#60A5FA]'
-                              : 'text-[#8B9AB1] opacity-50'
-                          }`}
-                        />
-                      </button>
-                    );
-                  })
+                      );
+                    })}
+                  </LayoutGroup>
                 )}
               </div>
 
-              <div className="px-5 py-2.5 border-t border-[#E2E8F0] dark:border-white/[0.08] bg-[#F5F7FB] dark:bg-[#141C2E] flex items-center justify-between font-mono-data text-[11px] text-[#475569] dark:text-[#8B9AB1]">
-                <span>Use Up / Down arrows to navigate</span>
-                <span>Enter to jump</span>
+              <div className="px-5 py-2.5 border-t border-[#E2E8F0] dark:border-white/[0.08] bg-[#F5F7FB] dark:bg-[#141C2E] flex items-center justify-between gap-2 font-mono-data text-[11px] text-[#475569] dark:text-[#8B9AB1]">
+                <span className="inline-flex items-center gap-1.5">
+                  <kbd className="px-1.5 py-0.5 rounded bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/10 text-[10px]">
+                    &uarr;&darr;
+                  </kbd>
+                  <span>Navigate</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <kbd className="px-1.5 py-0.5 rounded bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/10 text-[10px]">
+                    Enter
+                  </kbd>
+                  <span>Jump</span>
+                </span>
               </div>
             </motion.div>
           </motion.div>

@@ -23,8 +23,10 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
+import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 import HiddenSpark from '../components/HiddenSpark';
+import StatTile from '../components/ui/StatTile';
+import ToolShell from '../components/ui/ToolShell';
 import { IMPROMPTU_TOPICS } from '../data/interactupData';
 
 // === DEVELOPER 2 WORKSPACE ===
@@ -1068,6 +1070,11 @@ export default function PracticeArena({
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset =
     ringCircumference * (1 - secondsLeft / Math.max(1, totalDuration));
+  const prefersReducedMotion = useReducedMotion();
+  const completedMissionsCount =
+    (studio.dailyDrillDone ? 1 : 0) +
+    (studio.streak > 0 ? 1 : 0) +
+    (studio.reservedPodIds.length > 0 ? 1 : 0);
 
   return (
     <div className="min-h-screen bg-transparent text-[#475569] dark:text-[#94A3B8] py-8 sm:py-12">
@@ -1116,24 +1123,46 @@ export default function PracticeArena({
         {/* ================================================================= */}
         {/* UNIFIED STUDIO HEADER HUD                                         */}
         {/* ================================================================= */}
-        <section className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8">
+        <motion.section
+          initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] shadow-[var(--card-shadow)] p-6 sm:p-8 space-y-6"
+        >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-xl">
               <span className="inline-flex items-center gap-2 font-mono-data text-xs font-semibold uppercase tracking-widest text-[#B83214] dark:text-[#FF8A70]">
                 <Radio className="w-3.5 h-3.5" />
-                <span>INTERACTUP SPEAKING STUDIO</span>
+                <span>02 / PRACTICE ARENA &middot; SPEAKING STUDIO</span>
               </span>
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em] mt-2">
-                Train your voice in private. Take any stage in public.
-              </h1>
+              <div className="overflow-hidden mt-2">
+                <motion.h1
+                  initial={prefersReducedMotion ? { opacity: 0 } : { y: '100%', opacity: 0 }}
+                  animate={{ y: '0%', opacity: 1 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tracking-[-0.03em]"
+                >
+                  Train your voice in private. Take any stage in public.
+                </motion.h1>
+              </div>
               <p className="text-sm sm:text-base text-[#475569] dark:text-[#94A3B8] mt-2 leading-relaxed">
                 Practice 30-second drills, build a daily speaking streak, and match into calm
                 weekend peer pods.
               </p>
+
+              <div className="mt-5 grid grid-cols-3 gap-2.5">
+                <StatTile value={studio.xp} suffix=" XP" label="Studio XP" accentColor="#FF5A36" />
+                <StatTile value={studio.streak} suffix="d" label="Daily Streak" accentColor="#F59E0B" />
+                <StatTile
+                  value={`${completedMissionsCount}/3`}
+                  label="Missions"
+                  accentColor="#10B981"
+                />
+              </div>
             </div>
 
             {/* Studio HUD Status Cluster */}
-            <div className="w-full lg:w-[430px] rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-4 sm:p-5 space-y-4">
+            <div className="w-full lg:w-[400px] rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FFFBEB] dark:bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#92400E] dark:text-[#FBBF24] font-mono-data text-xs font-bold">
                   <Flame className="w-3.5 h-3.5 text-[#F59E0B]" />
@@ -1163,7 +1192,7 @@ export default function PracticeArena({
                     <Award className="w-3.5 h-3.5 text-[#FF5A36]" />
                     <span>Rank: {rankInfo.name}</span>
                   </span>
-                  <span className="font-mono-data font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  <span className="font-mono-data font-bold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
                     {studio.xp} XP{' '}
                     {rankInfo.nextXp ? (
                       <span className="text-[#475569] dark:text-[#94A3B8] font-normal">
@@ -1183,57 +1212,57 @@ export default function PracticeArena({
               </div>
             </div>
           </div>
+        </motion.section>
 
-          {/* Gliding Sub-Tab Navigation */}
-          <div className="mt-7 pt-6 border-t border-[#E2E8F0] dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
-            <LayoutGroup id="practice-studio-tabs">
-              <div
-                role="tablist"
-                aria-label="Practice Arena Zones"
-                className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08]"
-              >
-                {[
-                  { id: 'booth', label: '30s Speak Booth', Icon: Mic },
-                  { id: 'streak', label: 'Streak Arena', Icon: Flame },
-                  { id: 'matches', label: 'Circle Matches', Icon: Users },
-                ].map((tab) => {
-                  const active = subTab === tab.id;
-                  const Icon = tab.Icon;
-                  return (
-                    <motion.button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() => handleSubTabSwitch(tab.id)}
-                      className={`relative px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
-                        active
-                          ? 'text-white'
-                          : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="practiceArenaSubTab"
-                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                          className="absolute inset-0 rounded-xl bg-[#FF5A36]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <Icon className="relative z-10 w-4 h-4" />
-                      <span className="relative z-10">{tab.label}</span>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </LayoutGroup>
+        {/* Sticky Local Sub-Nav */}
+        <div className="sticky top-[4.25rem] z-30 rounded-2xl bg-white/85 dark:bg-[#0E1422]/85 backdrop-blur-xl border border-[#E2E8F0] dark:border-white/[0.08] px-3 py-2 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <LayoutGroup id="practice-studio-tabs">
+            <div
+              role="tablist"
+              aria-label="Practice Arena Zones"
+              className="inline-flex flex-wrap gap-1"
+            >
+              {[
+                { id: 'booth', label: '30s Speak Booth', Icon: Mic },
+                { id: 'streak', label: 'Streak Arena', Icon: Flame },
+                { id: 'matches', label: 'Circle Matches', Icon: Users },
+              ].map((tab) => {
+                const active = subTab === tab.id;
+                const Icon = tab.Icon;
+                return (
+                  <motion.button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => handleSubTabSwitch(tab.id)}
+                    className={`relative min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
+                      active
+                        ? 'text-[#0B0F1A]'
+                        : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="practiceArenaSubTab"
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        className="absolute inset-0 rounded-xl bg-[#FF5A36]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon className="relative z-10 w-4 h-4" />
+                    <span className="relative z-10">{tab.label}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
 
-            <span className="font-mono-data text-xs text-[#475569] dark:text-[#94A3B8]">
-              Audio stays local in your browser &bull; Zero data uploaded
-            </span>
-          </div>
-        </section>
+          <span className="hidden md:inline font-mono-data text-xs text-[#475569] dark:text-[#94A3B8] pr-1">
+            Audio stays local in your browser &bull; Zero data uploaded
+          </span>
+        </div>
 
         {/* ================================================================= */}
         {/* SUB-TAB VIEWS                                                     */}
@@ -1253,65 +1282,98 @@ export default function PracticeArena({
               transition={{ duration: 0.22, ease: 'easeOut' }}
               className="space-y-6 focus:outline-none"
             >
+              <ToolShell
+                toolCode="MISSION 01"
+                title="30-Second Speak Booth"
+                description="Choose JAM, Turncoat, or Mock Press. Record live or run the 10-second instant demo."
+                Icon={Mic}
+                pillar="coral"
+                xpReward={25}
+                completed={Boolean(studio.dailyDrillDone)}
+                difficulty={2}
+                timeEstimate="10-30s"
+                featureId="zap-fillers"
+              >
+                <div className="space-y-6">
               {/* Mode Selector + Judge-Proof Live/Demo Input Switch */}
-              <div className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  {PRACTICE_MODES.map((m) => {
-                    const isMode = practiceMode === m.id;
-                    return (
-                      <motion.button
-                        key={m.id}
-                        type="button"
-                        whileTap={{ scale: 0.96 }}
-                        disabled={boothState === 'active' || boothState === 'asking'}
-                        onClick={() => {
-                          setPracticeMode(m.id);
-                          setTurncoatStance('FOR');
-                          setReporterInterrupted(false);
-                        }}
-                        className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors disabled:opacity-60 ${
-                          isMode
-                            ? 'bg-[#FFF2EE] dark:bg-[#FF5A36]/15 border-[#FF5A36]/45 text-[#B83214] dark:text-[#FF8A70]'
-                            : 'bg-[#F5F7FB]/80 dark:bg-[#141C2E] border-[#E2E8F0] dark:border-white/[0.08] text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
-                        }`}
-                      >
-                        {m.label}
-                      </motion.button>
-                    );
-                  })}
-                </div>
+              <div className="rounded-2xl bg-[#F5F7FB] dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <LayoutGroup id="speak-booth-mode-tabs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {PRACTICE_MODES.map((m) => {
+                      const isMode = practiceMode === m.id;
+                      return (
+                        <motion.button
+                          key={m.id}
+                          type="button"
+                          whileTap={{ scale: 0.96 }}
+                          disabled={boothState === 'active' || boothState === 'asking'}
+                          onClick={() => {
+                            setPracticeMode(m.id);
+                            setTurncoatStance('FOR');
+                            setReporterInterrupted(false);
+                          }}
+                          className={`relative px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 ${
+                            isMode
+                              ? 'text-[#B83214] dark:text-[#FF8A70]'
+                              : 'text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-[#F8FAFC]'
+                          }`}
+                        >
+                          {isMode && (
+                            <motion.span
+                              layoutId="speakBoothModePill"
+                              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                              className="absolute inset-0 rounded-xl bg-[#FFF2EE] dark:bg-[#FF5A36]/15 border border-[#FF5A36]/45"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="relative z-10">{m.label}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </LayoutGroup>
 
                 {/* Live Mic vs Instant Demo Switch */}
-                <div className="inline-flex items-center p-1 rounded-xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] self-start lg:self-auto">
-                  {[
-                    { id: 'live', label: 'Live Mic (30s)' },
-                    { id: 'demo', label: 'Instant Demo (10s)' },
-                  ].map((opt) => {
-                    const active = inputMode === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={boothState === 'active' || boothState === 'asking'}
-                        onClick={() => {
-                          setInputMode(opt.id);
-                          const dur = opt.id === 'demo' ? 10 : 30;
-                          setTotalDuration(dur);
-                          totalDurationRef.current = dur;
-                          setSecondsLeft(dur);
-                          secondsLeftRef.current = dur;
-                        }}
-                        className={`px-3 py-1.5 rounded-lg font-mono-data text-xs font-semibold transition-colors disabled:opacity-60 ${
-                          active
-                            ? 'bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A]'
-                            : 'text-[#475569] dark:text-[#94A3B8]'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <LayoutGroup id="speak-booth-input-mode">
+                  <div className="inline-flex items-center p-1 rounded-xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] self-start lg:self-auto">
+                    {[
+                      { id: 'live', label: 'Live Mic (30s)' },
+                      { id: 'demo', label: 'Instant Demo (10s)' },
+                    ].map((opt) => {
+                      const active = inputMode === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={boothState === 'active' || boothState === 'asking'}
+                          onClick={() => {
+                            setInputMode(opt.id);
+                            const dur = opt.id === 'demo' ? 10 : 30;
+                            setTotalDuration(dur);
+                            totalDurationRef.current = dur;
+                            setSecondsLeft(dur);
+                            secondsLeftRef.current = dur;
+                          }}
+                          className={`relative px-3 py-1.5 rounded-lg font-mono-data text-xs font-semibold transition-colors disabled:opacity-60 ${
+                            active
+                              ? 'text-white dark:text-[#F8FAFC]'
+                              : 'text-[#475569] dark:text-[#94A3B8]'
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="speakBoothInputPill"
+                              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                              className="absolute inset-0 rounded-lg bg-[#0F172A] dark:bg-[#1E293B]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="relative z-10">{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </LayoutGroup>
               </div>
 
               {/* Bento Studio Split: Console (Left) + Transcript & X-Ray (Right) */}
@@ -1778,6 +1840,8 @@ export default function PracticeArena({
                   </AnimatePresence>
                 </div>
               </div>
+                </div>
+              </ToolShell>
             </motion.section>
           )}
 
@@ -1786,6 +1850,7 @@ export default function PracticeArena({
           {/* --------------------------------------------------------------- */}
           {subTab === 'streak' && (
             <motion.section
+              id="streak-arena-panel"
               key="zone-streak"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1793,6 +1858,18 @@ export default function PracticeArena({
               transition={{ duration: 0.22, ease: 'easeOut' }}
               className="space-y-6"
             >
+              <ToolShell
+                toolCode="MISSION 02"
+                title="Streak Arena & 60s Pre-Stage Warmup"
+                description="Inspect your 28-day heatmap, run the Box Breathing + Tongue Twister warmup, and track campus chapters."
+                Icon={Flame}
+                pillar="amber"
+                xpReward={15}
+                completed={studio.streak > 0}
+                difficulty={1}
+                timeEstimate="60s"
+              >
+                <div className="space-y-6">
               {/* Top Asymmetric Bento: 28-Day Heatmap (Left) + 60s Warmup (Right) */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                 {/* 28-Day Interactive Speaking Heatmap */}
@@ -2122,7 +2199,7 @@ export default function PracticeArena({
                           type="button"
                           whileTap={{ scale: 0.96 }}
                           onClick={() => handleSubTabSwitch('booth')}
-                          className="px-3 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A] text-xs font-semibold"
+                          className="px-3 py-1.5 rounded-lg bg-[#0F172A] dark:bg-[#1E293B] border border-transparent dark:border-white/15 text-white dark:text-[#F8FAFC] text-xs font-semibold"
                         >
                           Log Practice Now
                         </motion.button>
@@ -2131,6 +2208,8 @@ export default function PracticeArena({
                   ))}
                 </div>
               </div>
+                </div>
+              </ToolShell>
             </motion.section>
           )}
 
@@ -2139,6 +2218,7 @@ export default function PracticeArena({
           {/* --------------------------------------------------------------- */}
           {subTab === 'matches' && (
             <motion.section
+              id="circle-matches-panel"
               key="zone-matches"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -2146,6 +2226,19 @@ export default function PracticeArena({
               transition={{ duration: 0.22, ease: 'easeOut' }}
               className="space-y-6"
             >
+              <ToolShell
+                toolCode="MISSION 03"
+                title="Circle Matches — Visual Pod Finder"
+                description="Tune your stage comfort level and focus track to join a weekend speaking pod."
+                Icon={Users}
+                pillar="coral"
+                xpReward={15}
+                completed={studio.reservedPodIds.length > 0}
+                difficulty={1}
+                timeEstimate="30s"
+                featureId="circle-matches"
+              >
+              <div className="space-y-6">
               {/* Interactive Matcher Controls */}
               <div className="rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -2357,6 +2450,8 @@ export default function PracticeArena({
                   })}
                 </AnimatePresence>
               </motion.div>
+              </div>
+              </ToolShell>
             </motion.section>
           )}
         </AnimatePresence>
