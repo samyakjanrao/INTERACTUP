@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+﻿import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -124,23 +124,12 @@ function ActionModalForm({
     setSubmitting(true);
 
     try {
-      if (!supabase) {
-        const missingErr = new Error(
-          'Supabase is not configured. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in demo/.env.'
-        );
-        console.error('Supabase insert error:', missingErr);
-        if (mountedRef.current) {
-          setSubmitError(missingErr.message);
-          setSubmitting(false);
-        }
-        return;
-      }
-
-      const row = {
-        source_tab: sourceTab || 'general',
-        track_type: trackType || title || 'Registration',
+      const payload = {
         name: cleaned.name || cleaned.contactName || cleaned.organization || '',
         email: cleaned.email || '',
+        track: trackType || title || 'general',
+        source_tab: sourceTab || 'general',
+        track_type: trackType || title || 'Registration',
         organization:
           cleaned.organization ||
           cleaned.orgOrStream ||
@@ -160,11 +149,18 @@ function ActionModalForm({
         },
       };
 
-      const { error } = await supabase.from('registrations').insert([row]);
-      if (error) {
-        console.error('Supabase insert error:', error.message, error);
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        const msg = data?.error || 'Could not save your registration. Please try again.';
+        console.error('Register API error:', msg, data);
         if (mountedRef.current) {
-          setSubmitError(error.message || 'Could not save your registration. Please try again.');
+          setSubmitError(msg);
           setSubmitting(false);
         }
         return;
@@ -186,7 +182,7 @@ function ActionModalForm({
         if (mountedRef.current) onAutoClose?.();
       }, 1600);
     } catch (err) {
-      console.error('Supabase insert error:', err);
+      console.error('Register API error:', err);
       if (mountedRef.current) {
         setSubmitError(err?.message || 'Unexpected error while saving registration.');
         setSubmitting(false);
@@ -543,3 +539,4 @@ export default function ActionModal({
     document.body
   );
 }
+
