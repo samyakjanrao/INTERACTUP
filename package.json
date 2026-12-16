@@ -17,5 +17,8 @@
   "bugs": {
     "url": "https://github.com/samyakjanrao/INTERACTUP/issues"
   },
-  "homepage": "https://github.com/samyakjanrao/INTERACTUP#readme"
+  "homepage": "https://github.com/samyakjanrao/INTERACTUP#readme",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1"
+  }
 }
