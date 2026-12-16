@@ -1,5 +1,6 @@
 // Shared InteractUp Passport Store
 // Unifies XP, Ranks, Badges, Daily Quests, Combo Chains, Tab Stamps, 7-Day Streaks, and Sparks.
+import { syncProfileToSupabase } from '../lib/supabase';
 
 export const PASSPORT_EVENT = 'interactup-passport-update';
 export const GAMIFICATION_FX_EVENT = 'interactup-gamification-fx';
@@ -576,6 +577,12 @@ export function awardXP(baseAmount, reasonOrOpts = 'Activity', source = null, op
 
   const nextSnap = cachedSnapshot;
   const coords = resolveCoords(resolvedSource);
+
+  syncProfileToSupabase({
+    xp: nextSnap.totalXp,
+    badges: nextSnap.unlockedBadges,
+    streak_days: nextSnap.streakCount,
+  });
 
   if (!resolvedOpts.silentBurst) {
     emitFx({

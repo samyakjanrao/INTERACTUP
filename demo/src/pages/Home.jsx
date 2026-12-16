@@ -34,6 +34,7 @@ import useStageBeat from '../hooks/useStageBeat';
 import StageSpine from '../components/StageSpine';
 import ActionModal from '../components/ActionModal';
 import HiddenSpark from '../components/HiddenSpark';
+import { supabase } from '../lib/supabase';
 import { useStagePass, GoalNudgeTag } from '../context/StagePassContext';
 import {
   getPassportSnapshot,
@@ -1219,6 +1220,28 @@ export default function Home({
     setPollVotes((prev) => ({ ...prev, [currentPoll.id]: side }));
     if (firstVote) {
       awardXp(15, 'vote_poll', e);
+    }
+    if (supabase) {
+      supabase
+        .from('debate_votes')
+        .insert([
+          {
+            topic_id: currentPoll.id,
+            stance: side,
+          },
+        ])
+        .then(({ error }) => {
+          if (error) {
+            console.error(
+              'Supabase debate_votes insert error:',
+              error.code,
+              error.message,
+              error.details,
+              error.hint,
+              error
+            );
+          }
+        });
     }
   };
 
@@ -3515,6 +3538,8 @@ export default function Home({
         description={modalConfig ? modalConfig.description : ''}
         accent={modalConfig?.accent || theme.accent}
         submitLabel={modalConfig?.cta || 'Confirm'}
+        sourceTab="home"
+        trackType={modalConfig?.title || 'Home Registration'}
         fields={homeModalFields}
         onSubmit={handleModalSubmit}
       />

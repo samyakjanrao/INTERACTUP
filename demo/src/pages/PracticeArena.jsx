@@ -29,6 +29,7 @@ import HiddenSpark from '../components/HiddenSpark';
 import StatTile from '../components/ui/StatTile';
 import ToolShell from '../components/ui/ToolShell';
 import { IMPROMPTU_TOPICS } from '../data/interactupData';
+import { supabase } from '../lib/supabase';
 
 // === DEVELOPER 2 WORKSPACE ===
 // Speaking Studio: Unified HUD + Cross-Tab State, Multi-Mode 30s Speak Booth (JAM / Turncoat / Mock Press),
@@ -705,8 +706,44 @@ export default function PracticeArena({
           totalFillers: result.totalFillers,
         });
       }
+
+      if (supabase) {
+        supabase
+          .from('speech_sessions')
+          .insert([
+            {
+              mode: practiceMode,
+              topic: loadedDebateTopic?.prompt || activeTopic?.prompt || '',
+              transcript: text,
+              wpm: result.wpm,
+              filler_count: result.totalFillers,
+              duration_sec: elapsed,
+            },
+          ])
+          .then(({ error }) => {
+            if (error) {
+              console.error(
+                'Supabase speech_sessions insert error:',
+                error.code,
+                error.message,
+                error.details,
+                error.hint,
+                error
+              );
+            }
+          });
+      }
     },
-    [stopBoothHardware, practiceMode, triggerXp, fireConfetti, onBoothCompleted, activeTopic.category]
+    [
+      stopBoothHardware,
+      practiceMode,
+      triggerXp,
+      fireConfetti,
+      onBoothCompleted,
+      activeTopic.category,
+      activeTopic?.prompt,
+      loadedDebateTopic?.prompt,
+    ]
   );
 
   // Sync halfway triggers for Turncoat & Mock Press

@@ -31,6 +31,7 @@ import {
 import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'framer-motion';
 import ActionModal from '../components/ActionModal';
 import HiddenSpark from '../components/HiddenSpark';
+import { supabase } from '../lib/supabase';
 import StatTile from '../components/ui/StatTile';
 import { GoalNudgeTag } from '../context/StagePassContext';
 
@@ -813,6 +814,22 @@ export default function CommunityHub() {
         ...prev,
         savedRsvpIds: prev.savedRsvpIds.filter((id) => id !== annId),
       }));
+      if (supabase) {
+        supabase
+          .from('circle_rsvps')
+          .insert([{ status: `cancelled:${annId}` }])
+          .then(({ error }) => {
+            if (error) {
+              console.error(
+                'Supabase circle_rsvps update error:',
+                error.code,
+                error.message,
+                error.details,
+                error
+              );
+            }
+          });
+      }
       return;
     }
 
@@ -821,6 +838,24 @@ export default function CommunityHub() {
       ...prev,
       savedRsvpIds: [...prev.savedRsvpIds, annId],
     }));
+
+    if (supabase) {
+      supabase
+        .from('circle_rsvps')
+        .insert([{ status: `saved:${annId}` }])
+        .then(({ error }) => {
+          if (error) {
+            console.error(
+              'Supabase circle_rsvps insert error:',
+              error.code,
+              error.message,
+              error.details,
+              error.hint,
+              error
+            );
+          }
+        });
+    }
 
     if (!hadSavedBefore) {
       awardCommunityXp(15, 'Global Regular', e);
@@ -1996,6 +2031,8 @@ export default function CommunityHub() {
         description={actionModal ? actionModal.description : ''}
         accent={actionModal?.accent || '#F59E0B'}
         submitLabel={actionModal?.cta || 'Confirm'}
+        sourceTab="community"
+        trackType={actionModal?.title || 'Community Request'}
         fields={communityModalFields}
       />
     </div>

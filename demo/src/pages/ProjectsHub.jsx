@@ -1836,6 +1836,8 @@ export default function ProjectsHub({
         description={modalData ? modalData.description : ''}
         accent={modalData?.accent || '#3B82F6'}
         submitLabel={modalData?.cta || 'Submit'}
+        sourceTab="projects"
+        trackType={modalData?.title || 'Project Inquiry'}
         fields={projectModalFields}
         initialValues={modalInitialValues}
       />

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { findStagePassGoalMeta, STAGE_PASS_ROLES } from '../data/interactupData';
 import { setStagePassQuest } from '../utils/passportStore';
+import { syncProfileToSupabase } from '../lib/supabase';
 
 const STAGE_PASS_STORAGE_KEY = 'interactup:stagepass';
 
@@ -84,6 +85,7 @@ export function StagePassProvider({ children, onOpenGate }) {
         const saved = { role: meta.role.id, goal: meta.goal.id };
         setLastPass(saved);
         writeStoredStagePass(saved);
+        syncProfileToSupabase({ role: meta.role.id, goal: meta.goal.id });
       }
     },
     [lastPass]

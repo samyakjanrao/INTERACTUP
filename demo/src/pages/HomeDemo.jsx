@@ -23,8 +23,11 @@ import {
   CheckCircle2,
   X,
   Globe,
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import * as interactupData from '../data/interactupData';
+import { supabase, getVisitorId } from '../lib/supabase';
 
 // ---------------------------------------------------------------------------
 // 1. DESIGN SYSTEM TOKENS (4 Color-Coded Pillars + Alabaster / Slate Ink)
@@ -661,6 +664,8 @@ export default function HomeDemo({ onNavigate }) {
     city: '',
   });
   const [regSubmitted, setRegSubmitted] = useState(false);
+  const [regSubmitting, setRegSubmitting] = useState(false);
+  const [regError, setRegError] = useState(null);
 
   useEffect(() => {
     if (!modalComp) return undefined;
@@ -674,12 +679,54 @@ export default function HomeDemo({ onNavigate }) {
   const openRegistrationModal = (comp) => {
     setModalComp(comp);
     setRegSubmitted(false);
+    setRegError(null);
+    setRegSubmitting(false);
     setRegForm({ name: '', email: '', streamOrRole: '', city: '' });
   };
 
-  const handleRegistrationSubmit = (e) => {
+  const handleRegistrationSubmit = async (e) => {
     e.preventDefault();
-    setRegSubmitted(true);
+    if (regSubmitting) return;
+    setRegError(null);
+    setRegSubmitting(true);
+    try {
+      if (!supabase) {
+        const missingErr = new Error(
+          'Supabase client not configured. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in demo/.env.'
+        );
+        console.error('Supabase insert error:', missingErr);
+        setRegError(missingErr.message);
+        setRegSubmitting(false);
+        return;
+      }
+      const { error } = await supabase.from('registrations').insert([
+        {
+          source_tab: 'home-demo',
+          track_type: modalComp?.title || 'Competition Registration',
+          name: regForm.name.trim(),
+          email: regForm.email.trim(),
+          organization: regForm.streamOrRole.trim(),
+          notes: `City: ${regForm.city.trim()}`,
+          meta: {
+            ...regForm,
+            schedule: modalComp?.schedule || '',
+            visitor_id: getVisitorId(),
+          },
+        },
+      ]);
+      if (error) {
+        console.error('Supabase insert error:', error);
+        setRegError(error.message || 'Unable to save registration.');
+        setRegSubmitting(false);
+        return;
+      }
+      setRegSubmitting(false);
+      setRegSubmitted(true);
+    } catch (err) {
+      console.error('Supabase insert error:', err);
+      setRegError(err?.message || 'Unexpected error saving registration.');
+      setRegSubmitting(false);
+    }
   };
 
   // Navigation & smooth goal routing helpers
@@ -1697,21 +1744,34 @@ export default function HomeDemo({ onNavigate }) {
                     </div>
                   </div>
 
+                  {regError && (
+                    <div
+                      role="alert"
+                      className="p-3 rounded-xl border border-[#EF4444]/40 bg-[#FEF2F2] text-xs text-[#B91C1C] flex items-start gap-2"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{regError}</span>
+                    </div>
+                  )}
+
                   <div className="pt-2 flex items-center justify-end gap-3">
                     <motion.button
                       type="button"
+                      disabled={regSubmitting}
                       whileTap={{ scale: 0.97 }}
                       onClick={() => setModalComp(null)}
-                      className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-[#475569] hover:text-[#0F172A]"
+                      className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] text-sm font-semibold text-[#475569] hover:text-[#0F172A] disabled:opacity-50"
                     >
                       Cancel
                     </motion.button>
                     <motion.button
                       type="submit"
+                      disabled={regSubmitting}
                       whileTap={{ scale: 0.97 }}
-                      className="px-5 py-2.5 rounded-xl bg-[#FF5A36] hover:bg-[#e84b28] text-white text-sm font-semibold transition-colors"
+                      className="px-5 py-2.5 rounded-xl bg-[#FF5A36] hover:bg-[#e84b28] text-white text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-60 transition-colors"
                     >
-                      Confirm Free Seat
+                      {regSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      <span>{regSubmitting ? 'Submitting...' : 'Confirm Free Seat'}</span>
                     </motion.button>
                   </div>
                 </form>

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { supabase, getVisitorId } from '../lib/supabase';
 
 /**
  * Shared portal modal (`ActionModal`) for registration, inquiry, proposal and preview flows.
@@ -49,27 +50,34 @@ function ActionModalForm({
   initialValues,
   submitLabel,
   accent,
+  sourceTab,
+  trackType,
+  title,
+  subtitle,
   onSubmit,
   onDone,
   onAutoClose,
 }) {
   const [values, setValues] = useState(() => buildInitialState(fields, initialValues));
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedSummary, setSubmittedSummary] = useState(null);
   const submitBtnRef = useRef(null);
-  const submitTimerRef = useRef(null);
+  const mountedRef = useRef(true);
   const autoCloseTimerRef = useRef(null);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
+      mountedRef.current = false;
       if (autoCloseTimerRef.current) clearTimeout(autoCloseTimerRef.current);
     };
   }, []);
 
   const handleFieldChange = (name, nextVal) => {
     setValues((prev) => ({ ...prev, [name]: nextVal }));
+    if (submitError) setSubmitError(null);
     setErrors((prev) => {
       if (!prev[name]) return prev;
       const copy = { ...prev };
@@ -78,7 +86,7 @@ function ActionModalForm({
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting || submittedSummary) return;
 
@@ -112,25 +120,78 @@ function ActionModalForm({
       return;
     }
 
+    setSubmitError(null);
     setSubmitting(true);
-    submitTimerRef.current = setTimeout(() => {
-      try {
-        onSubmit?.(cleaned, submitBtnRef.current);
-      } finally {
-        setSubmitting(false);
-        const primaryPerson =
-          cleaned.name || cleaned.contactName || cleaned.organization || 'Participant';
-        const primaryContact = cleaned.email || cleaned.city || cleaned.orgOrCity || '';
-        setSubmittedSummary({
-          primaryPerson,
-          primaryContact,
-          values: cleaned,
-        });
-        autoCloseTimerRef.current = setTimeout(() => {
-          onAutoClose?.();
-        }, 1600);
+
+    try {
+      if (!supabase) {
+        const missingErr = new Error(
+          'Supabase is not configured. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in demo/.env.'
+        );
+        console.error('Supabase insert error:', missingErr);
+        if (mountedRef.current) {
+          setSubmitError(missingErr.message);
+          setSubmitting(false);
+        }
+        return;
       }
-    }, 180);
+
+      const row = {
+        source_tab: sourceTab || 'general',
+        track_type: trackType || title || 'Registration',
+        name: cleaned.name || cleaned.contactName || cleaned.organization || '',
+        email: cleaned.email || '',
+        organization:
+          cleaned.organization ||
+          cleaned.orgOrStream ||
+          cleaned.cityOrOrg ||
+          cleaned.orgOrCity ||
+          '',
+        notes:
+          cleaned.notes ||
+          (cleaned.city ? `City: ${cleaned.city}` : '') ||
+          description ||
+          '',
+        meta: {
+          ...cleaned,
+          subtitle: subtitle || '',
+          cta: submitLabel || '',
+          visitor_id: getVisitorId(),
+        },
+      };
+
+      const { error } = await supabase.from('registrations').insert([row]);
+      if (error) {
+        console.error('Supabase insert error:', error.message, error);
+        if (mountedRef.current) {
+          setSubmitError(error.message || 'Could not save your registration. Please try again.');
+          setSubmitting(false);
+        }
+        return;
+      }
+
+      await onSubmit?.(cleaned, submitBtnRef.current);
+
+      if (!mountedRef.current) return;
+      setSubmitting(false);
+      const primaryPerson =
+        cleaned.name || cleaned.contactName || cleaned.organization || 'Participant';
+      const primaryContact = cleaned.email || cleaned.city || cleaned.orgOrCity || '';
+      setSubmittedSummary({
+        primaryPerson,
+        primaryContact,
+        values: cleaned,
+      });
+      autoCloseTimerRef.current = setTimeout(() => {
+        if (mountedRef.current) onAutoClose?.();
+      }, 1600);
+    } catch (err) {
+      console.error('Supabase insert error:', err);
+      if (mountedRef.current) {
+        setSubmitError(err?.message || 'Unexpected error while saving registration.');
+        setSubmitting(false);
+      }
+    }
   };
 
   if (submittedSummary) {
@@ -235,6 +296,16 @@ function ActionModalForm({
         })}
       </div>
 
+      {submitError && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl border border-[#EF4444]/40 bg-[#FEF2F2] dark:bg-[#EF4444]/10 flex items-start gap-2.5 text-xs text-[#B91C1C] dark:text-[#FCA5A5]"
+        >
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span className="leading-relaxed break-words">{submitError}</span>
+        </div>
+      )}
+
       <div className="pt-2 flex items-center justify-end gap-3">
         <button
           type="button"
@@ -270,6 +341,8 @@ export default function ActionModal({
   description,
   accent = '#3B82F6',
   submitLabel = 'Confirm',
+  sourceTab = 'general',
+  trackType = '',
   fields = null,
   initialValues = null,
   onSubmit = null,
@@ -451,6 +524,10 @@ export default function ActionModal({
                   initialValues={initialValues}
                   submitLabel={submitLabel}
                   accent={accent}
+                  sourceTab={sourceTab}
+                  trackType={trackType}
+                  title={title}
+                  subtitle={subtitle}
                   onSubmit={onSubmit}
                   onDone={requestClose}
                   onAutoClose={requestClose}
