@@ -19,6 +19,7 @@ import {
   STAGE_EASE_REVEAL,
 } from './stage/StageBackdrop';
 import { StageWaveform, StageWordmark, StageSkipPill } from './stage/StageHUD';
+import SpotlightCursor from './SpotlightCursor';
 
 const ROLE_ICONS = {
   GraduationCap,
@@ -201,6 +202,7 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
   }, [isActive, issuedState, step, selectedRole, handleSelectRole, handleBackToStep1, handleSelectGoal, handleSkip]);
 
   const progressScale = issuedState ? 1 : step === 1 ? 0.5 : 1;
+  const cursorAudience = selectedRole?.id || hoveredRoleId || 'students';
 
   return (
     <motion.div
@@ -230,6 +232,9 @@ export default function OnboardingGate({ isActive, onComplete, onSkip }) {
         hairlinePosition="top"
         isReduced={prefersReducedMotion}
       />
+
+      {/* Ambient background pointer spotlight sitting cleanly behind foreground z-10 content */}
+      <SpotlightCursor audience={cursorAudience} enabled={isActive} zIndexClass="z-[1]" />
 
       {/* Top Stage HUD: Wordmark + 5-bar waveform left, Telemetry & progress right */}
       <header className="relative z-10 max-w-5xl mx-auto w-full px-6 pt-6 sm:pt-8 flex items-center justify-between gap-4">

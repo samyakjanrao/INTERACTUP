@@ -34,6 +34,7 @@ import useStageBeat from '../hooks/useStageBeat';
 import StageSpine from '../components/StageSpine';
 import ActionModal from '../components/ActionModal';
 import HiddenSpark from '../components/HiddenSpark';
+import SpotlightCursor from '../components/SpotlightCursor';
 import { supabase } from '../lib/supabase';
 import { useStagePass, GoalNudgeTag } from '../context/StagePassContext';
 import {
@@ -1381,6 +1382,8 @@ export default function Home({
 
   return (
     <div className="relative min-h-screen bg-transparent text-[#475569] dark:text-[#94A3B8] [overflow-x:clip]">
+      {/* Audience-Adaptive Background Spotlight Cursor (Home & Opening Stage Only, behind z-10 content) */}
+      <SpotlightCursor audience={activeAudience} zIndexClass="z-0" />
       {/* Top 2px Pillar-Colored Scroll Progress Bar */}
       <motion.div
         aria-hidden="true"
@@ -1516,7 +1519,7 @@ export default function Home({
 
             <motion.div
               style={{ y: prefersReducedMotion ? 0 : parallaxUp }}
-              className="flex flex-wrap items-center gap-2"
+              className="flex flex-wrap items-center justify-end gap-2 ml-auto"
             >
               <motion.button
                 type="button"
@@ -1548,15 +1551,15 @@ export default function Home({
             </motion.div>
           </motion.div>
 
-          {/* Choreographed Dynamic Masked Hero Headline (zero CLS min-height) */}
+          {/* Wide Horizontal Choreographed Dynamic Masked Hero Headline */}
           <div
-            className="min-h-[5.5rem] sm:min-h-[6.8rem] lg:min-h-[9.5rem] max-w-4xl flex items-start"
+            className="min-h-[6rem] sm:min-h-[7.5rem] lg:min-h-[10.8rem] w-full flex items-start"
             aria-live="polite"
           >
             <AnimatePresence mode="wait">
               <motion.h1
                 key={headlineKey}
-                className="hero-display text-[clamp(2.5rem,1.2rem+4.5vw,4.5rem)] font-bold text-[#0F172A] dark:text-[#F8FAFC] w-full"
+                className="hero-display text-[clamp(2.65rem,1.6rem+4.6vw,5.2rem)] leading-[1.03] tracking-[-0.04em] font-bold text-[#0F172A] dark:text-[#F8FAFC] w-full text-left"
               >
                 <span className="block overflow-hidden pb-1">
                   <motion.span
@@ -1613,7 +1616,7 @@ export default function Home({
             initial={{ opacity: 0, y: 18 }}
             animate={introComplete ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
             transition={{ duration: 0.45, delay: 0.22, ease: 'easeOut' }}
-            className="mt-5 text-base sm:text-lg text-[#475569] dark:text-[#94A3B8] max-w-2xl leading-relaxed"
+            className="mt-5 text-base sm:text-lg text-[#475569] dark:text-[#94A3B8] max-w-3xl leading-relaxed"
           >
             One free community connecting students, college chapters, corporate brand squads, and
             early-stage founders through live speaking practice and pan-India execution.
