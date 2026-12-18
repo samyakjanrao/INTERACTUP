@@ -1652,6 +1652,82 @@ export default function PracticeArena({
                           className="group inline-flex items-center gap-2 px-5 py-3 rounded-2xl cta-coral-sheen bg-[#FF5A36] hover:bg-[#e84b28] text-[#0B0F1A] font-semibold text-sm transition-colors"
                         >
                           {inputMode === 'demo' ? (
+                            <Play className="w-4 h-4" />
+                          ) : (
+                            <Mic className="w-4 h-4" />
+                          )}
+                          <span>
+                            {inputMode === 'demo'
+                              ? 'Run Instant 10s Demo'
+                              : 'Start 30s Live Recording'}
+                          </span>
+                        </motion.button>
+
+                        {boothState === 'blocked' && inputMode === 'live' && (
+                          <motion.button
+                            type="button"
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => {
+                              setInputMode('demo');
+                              startDemoRound();
+                            }}
+                            className="px-4 py-3 rounded-2xl bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A] font-semibold text-sm"
+                          >
+                            Switch to Instant Demo
+                          </motion.button>
+                        )}
+                      </>
+                    ) : boothState === 'asking' ? (
+                      <span className="font-mono-data text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
+                        Requesting microphone access...
+                      </span>
+                    ) : boothState === 'active' ? (
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => completeBoothRound(transcriptRef.current)}
+                        className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A] font-semibold text-sm"
+                      >
+                        <Square className="w-4 h-4" />
+                        <span>Finish Early &amp; Score</span>
+                      </motion.button>
+                    ) : (
+                      <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => resetBooth(false)}
+                        className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] text-[#0F172A] dark:text-[#F8FAFC] font-semibold text-sm"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        <span>Record Again</span>
+                      </motion.button>
+                    )}
+                  </div>
+                </div>
+
+                {/* RIGHT PANEL: LIVE TRANSCRIPT & FILLER-WORD X-RAY SCORECARD */}
+                <div className="lg:col-span-6 rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 flex flex-col justify-between">
+                  <AnimatePresence mode="wait">
+                    {boothState !== 'result' || !scorecard ? (
+                      <motion.div
+                        key="live-transcript-view"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="flex flex-col justify-between h-full space-y-5"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
+                            <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#F8FAFC]">
+                              Live Studio Transcript
+                            </span>
+                            <span className="font-mono-data text-xs text-[#475569] dark:text-[#94A3B8]">
+                              {boothState === 'active' ? 'Capturing speech...' : 'Ready'}
+                            </span>
+                          </div>
+
+                          <div className="mt-5 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-5 min-h-[240px]">
+                            {inputMode === 'demo' ? (
                               (() => {
                                 const targetWords = (DEMO_SCRIPT_CHUNKS[practiceMode] || DEMO_SCRIPT_CHUNKS.jam)
                                   .join(' ')
