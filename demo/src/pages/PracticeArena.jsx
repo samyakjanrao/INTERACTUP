@@ -771,63 +771,12 @@ export default function PracticeArena({
   }, [boothState, secondsLeft, totalDuration, practiceMode, turncoatStance, reporterInterrupted]);
 
   const startDemoRound = () => {
-    stopBoothHardware();
-    const dur = 10;
-    setTotalDuration(dur);
-    totalDurationRef.current = dur;
-    setSecondsLeft(dur);
-    secondsLeftRef.current = dur;
-
-    setTranscript('');
-    transcriptRef.current = '';
-    setInterimText('');
-    setLiveWpm(0);
-    setScorecard(null);
-    setCopiedCard(false);
-    setTurncoatStance('FOR');
-    setReporterInterrupted(false);
-    setMicNote('Instant Demo running â€” streaming realistic sample speech across 10 seconds.');
-    setBoothState('active');
-
-    const lines = DEMO_SCRIPT_CHUNKS[practiceMode] || DEMO_SCRIPT_CHUNKS.jam;
-    const words = lines.join(' ').split(/\s+/);
-    let wordIdx = 0;
-
-    demoStreamRef.current = setInterval(() => {
-      if (wordIdx < words.length) {
-        const batch = words.slice(wordIdx, wordIdx + 3).join(' ');
-        wordIdx += 3;
-        const nextText = transcriptRef.current ? `${transcriptRef.current} ${batch}` : batch;
-        transcriptRef.current = nextText;
-        setTranscript(nextText);
-
-        const elapsed = Math.max(1.5, totalDurationRef.current - secondsLeftRef.current);
-        const count = nextText.trim().split(/\s+/).filter(Boolean).length;
-        setLiveWpm(Math.min(175, Math.max(92, Math.round((count / elapsed) * 42))));
-      }
-    }, 520);
-
-    waveSimRef.current = setInterval(() => {
-      setWaveBars(
-        Array.from({ length: 20 }, (_, i) =>
-          Math.round(18 + Math.sin(Date.now() / 180 + i * 0.6) * 26 + Math.random() * 38)
-        )
-      );
-    }, 120);
-
-    countdownRef.current = setInterval(() => {
-      const next = secondsLeftRef.current - 1;
-      secondsLeftRef.current = next;
-      setSecondsLeft(next);
-      if (next <= 0) {
-        completeBoothRound(transcriptRef.current);
-      }
-    }, 1000);
+    startLiveRound(10);
   };
 
-  const startLiveRound = async () => {
+  const startLiveRound = async (customDur = 30) => {
     stopBoothHardware();
-    const dur = 30;
+    const dur = typeof customDur === 'number' ? customDur : 30;
     setTotalDuration(dur);
     totalDurationRef.current = dur;
     setSecondsLeft(dur);
@@ -1778,7 +1727,65 @@ export default function PracticeArena({
                           </div>
 
                           <div className="mt-5 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-5 min-h-[240px]">
-                            {transcript || interimText ? (
+                            {inputMode === 'demo' ? (
+                              (() => {
+                                const targetWords = (DEMO_SCRIPT_CHUNKS[practiceMode] || DEMO_SCRIPT_CHUNKS.jam)
+                                  .join(' ')
+                                  .split(/\s+/)
+                                  .filter(Boolean);
+                                const normalize = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, '');
+                                const spokenWords = `${transcript} ${interimText}`.trim().split(/\s+/).filter(Boolean);
+                                const checkedCount = Math.min(spokenWords.length, targetWords.length);
+                                let correctCount = 0;
+                                const statuses = targetWords.map((tw, i) => {
+                                  if (i >= spokenWords.length) return { word: tw, state: 'pending', spoken: '' };
+                                  const ok = normalize(tw) === normalize(spokenWords[i]);
+                                  if (ok) correctCount += 1;
+                                  return { word: tw, state: ok ? 'correct' : 'wrong', spoken: spokenWords[i] };
+                                });
+                                const acc = checkedCount > 0 ? Math.round((correctCount / checkedCount) * 100) : 0;
+
+                                return (
+                                  <div className="space-y-3">
+                                    <div className="flex items-center justify-between text-xs font-mono-data">
+                                      <span className="text-[#475569] dark:text-[#94A3B8]">
+                                        Read this script aloud:
+                                      </span>
+                                      <span className={checkedCount === 0 ? 'text-[#64748B]' : acc >= 80 ? 'text-[#047857] dark:text-[#34D399] font-bold' : 'text-[#DC2626] dark:text-[#F87171] font-bold'}>
+                                        {checkedCount === 0 ? 'Accuracy: --' : `Accuracy: ${acc}% (${correctCount}/${checkedCount})`}
+                                      </span>
+                                    </div>
+                                    <p className="text-sm sm:text-base leading-relaxed flex flex-wrap gap-x-1.5 gap-y-1">
+                                      {statuses.map((item, idx) => (
+                                        <span
+                                          key={`${item.word}-${idx}`}
+                                          className={
+                                            item.state === 'correct'
+                                              ? 'text-[#047857] dark:text-[#34D399] font-semibold bg-[#10B981]/10 px-1 rounded'
+                                              : item.state === 'wrong'
+                                              ? 'text-[#DC2626] dark:text-[#F87171] font-semibold bg-[#EF4444]/15 px-1 rounded line-through'
+                                              : 'text-[#64748B] dark:text-[#94A3B8]'
+                                          }
+                                          title={item.state === 'wrong' ? `You said: "${item.spoken}"` : ''}
+                                        >
+                                          {item.word}
+                                          {item.state === 'wrong' && (
+                                            <span className="no-underline inline-block ml-1 text-[11px] font-normal text-[#B91C1C] dark:text-[#FCA5A5]">
+                                              ({item.spoken})
+                                            </span>
+                                          )}
+                                        </span>
+                                      ))}
+                                    </p>
+                                    {micNote && (
+                                      <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] pt-1">
+                                        {micNote}
+                                      </p>
+                                    )}
+                                  </div>
+                                );
+                              })()
+                            ) : transcript || interimText ? (
                               <p className="text-sm sm:text-base text-[#0F172A] dark:text-[#F8FAFC] leading-relaxed">
                                 {transcript}{' '}
                                 <span className="text-[#475569] dark:text-[#94A3B8]">
@@ -2593,4 +2600,5 @@ export default function PracticeArena({
     </div>
   );
 }
+
 
