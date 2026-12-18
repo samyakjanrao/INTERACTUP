@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+﻿import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   Mic,
   Square,
@@ -30,6 +30,7 @@ import StatTile from '../components/ui/StatTile';
 import ToolShell from '../components/ui/ToolShell';
 import { IMPROMPTU_TOPICS } from '../data/interactupData';
 import { supabase } from '../lib/supabase';
+import { Scribe, RealtimeEvents } from '@elevenlabs/client';
 
 // === DEVELOPER 2 WORKSPACE ===
 // Speaking Studio: Unified HUD + Cross-Tab State, Multi-Mode 30s Speak Booth (JAM / Turncoat / Mock Press),
@@ -84,7 +85,7 @@ const PRACTICE_MODES = [
     label: 'JAM (30s Impromptu)',
     shortLabel: 'JAM',
     badge: 'Zero-Hesitation Sprint',
-    description: 'Spontaneous debate or leadership prompt—keep speaking cleanly without filler resets.',
+    description: 'Spontaneous debate or leadership promptâ€”keep speaking cleanly without filler resets.',
   },
   {
     id: 'turncoat',
@@ -107,7 +108,7 @@ const MOCK_PRESS_PERSONAS = [
     id: 'mp-founder',
     persona: 'Startup Founder defending a 3-hour AI service outage',
     prompt: 'Explain to frustrated enterprise users why your AI workflow stalled right before Monday morning.',
-    interruption: 'Reporter Interruption: "Wait—did your team skip fallback testing just to hit your launch date?"',
+    interruption: 'Reporter Interruption: "Waitâ€”did your team skip fallback testing just to hit your launch date?"',
   },
   {
     id: 'mp-fest',
@@ -119,7 +120,7 @@ const MOCK_PRESS_PERSONAS = [
     id: 'mp-placement',
     persona: 'Campus Placement Coordinator addressing hiring shifts',
     prompt: 'Address final-year students worried that recruiters now prioritize audit portfolios over CGPA.',
-    interruption: 'Reporter Interruption: "Isn’t that unfair to students who spent three years chasing top exam ranks?"',
+    interruption: 'Reporter Interruption: "Isnâ€™t that unfair to students who spent three years chasing top exam ranks?"',
   },
 ];
 
@@ -137,18 +138,18 @@ const DEMO_SCRIPT_CHUNKS = {
     'The real balance, um, is anchoring deep classroom rigor before scaling campus execution.',
   ],
   mockpress: [
-    'First, we take full ownership of Monday’s three-hour disruption and have already restored service.',
+    'First, we take full ownership of Mondayâ€™s three-hour disruption and have already restored service.',
     'Our engineering leads, basically, isolated a queue bottleneck and, like, deployed automated safeguards across all nodes.',
-    'Addressing your follow-up directly: no fallback check was skipped—an unexpected traffic spike, um, exposed a single legacy timeout.',
+    'Addressing your follow-up directly: no fallback check was skippedâ€”an unexpected traffic spike, um, exposed a single legacy timeout.',
     'Every affected team receives a transparent root-cause postmortem and, actually, full credit protection.',
   ],
 };
 
 const FILLER_TIPS = {
-  um: 'Swap "um" for a clean 1-second silent breath—audiences read silence as poise.',
+  um: 'Swap "um" for a clean 1-second silent breathâ€”audiences read silence as poise.',
   uh: 'Drop "uh" between clauses by finishing each sentence on a downward inflection.',
   like: 'Replace "like" with concrete specifics ("for example" or an exact number).',
-  basically: 'Cut "basically" at the start of thoughts—open straight with your conclusion.',
+  basically: 'Cut "basically" at the start of thoughtsâ€”open straight with your conclusion.',
   actually: 'Remove "actually" unless contrasting two genuinely opposite facts.',
   'you know': 'Skip "you know" and state your point plainly without seeking mid-sentence approval.',
   'sort of': 'Replace "sort of" with direct phrasing so your stance sounds decisive.',
@@ -285,7 +286,7 @@ const PEER_PODS = [
   {
     id: 'pod-shweta',
     title: "Mrs. Shweta Shukla's Small-Group Fluency Batch",
-    host: 'Mrs. Shweta Shukla · Fluency Mentor',
+    host: 'Mrs. Shweta Shukla Â· Fluency Mentor',
     vibe: 'Beginner Friendly',
     vibeTone: 'speaking',
     slot: 'Sat Morning',
@@ -298,7 +299,7 @@ const PEER_PODS = [
   {
     id: 'pod-turncoat',
     title: 'Turncoat & JAM 2.0 Debate Squad',
-    host: 'Rohan Malhotra · Debate Lead',
+    host: 'Rohan Malhotra Â· Debate Lead',
     vibe: 'High Energy',
     vibeTone: 'speaking',
     slot: 'Sat Evening',
@@ -311,7 +312,7 @@ const PEER_PODS = [
   {
     id: 'pod-connect',
     title: 'Connect Circle Wellness & Story Mixer',
-    host: 'Kavya Nair · Community Moderator',
+    host: 'Kavya Nair Â· Community Moderator',
     vibe: 'Zero Judgment',
     vibeTone: 'community',
     slot: 'Sun Morning',
@@ -350,7 +351,7 @@ const PEER_PODS = [
   {
     id: 'pod-founder',
     title: 'Founder 60s Pitch & Feedback Pod',
-    host: 'Siddharth Deshmukh · Blueprint Syndicate',
+    host: 'Siddharth Deshmukh Â· Blueprint Syndicate',
     vibe: 'Startup Builders',
     vibeTone: 'startups',
     slot: 'Sun Evening',
@@ -607,6 +608,7 @@ export default function PracticeArena({
   const demoStreamRef = useRef(null);
   const waveSimRef = useRef(null);
   const transcriptRef = useRef('');
+  const scribeRef = useRef(null);
   const secondsLeftRef = useRef(10);
   const totalDurationRef = useRef(10);
   const boothActionRef = useRef(null);
@@ -635,6 +637,14 @@ export default function PracticeArena({
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+    }
+    if (scribeRef.current) {
+      try {
+        scribeRef.current.close();
+      } catch {
+        // Ignore close errors
+      }
+      scribeRef.current = null;
     }
     if (recognitionRef.current) {
       try {
@@ -776,7 +786,7 @@ export default function PracticeArena({
     setCopiedCard(false);
     setTurncoatStance('FOR');
     setReporterInterrupted(false);
-    setMicNote('Instant Demo running — streaming realistic sample speech across 10 seconds.');
+    setMicNote('Instant Demo running â€” streaming realistic sample speech across 10 seconds.');
     setBoothState('active');
 
     const lines = DEMO_SCRIPT_CHUNKS[practiceMode] || DEMO_SCRIPT_CHUNKS.jam;
@@ -869,38 +879,96 @@ export default function PracticeArena({
         updateWave();
       }
 
-      if (SpeechRecognition) {
-        const rec = new SpeechRecognition();
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.lang = 'en-IN';
+      const updateLiveTranscript = (finalsText, interim = '') => {
+        const finals = finalsText.trim();
+        const interims = interim.trim();
+        const combined = `${finals} ${interims}`.trim();
+        transcriptRef.current = finals || combined;
+        setTranscript(finals);
+        setInterimText(interims);
 
-        rec.onresult = (event) => {
-          let finals = '';
-          let interims = '';
-          for (let i = 0; i < event.results.length; i += 1) {
-            const res = event.results[i];
-            if (res.isFinal) finals += `${res[0].transcript} `;
-            else interims += res[0].transcript;
+        const elapsed = Math.max(2, totalDurationRef.current - secondsLeftRef.current);
+        const count = combined ? combined.split(/\s+/).filter(Boolean).length : 0;
+        setLiveWpm(Math.round((count / elapsed) * 60));
+      };
+
+      const startBrowserFallback = (note) => {
+        if (note) setMicNote(note);
+        if (SpeechRecognition) {
+          const rec = new SpeechRecognition();
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.lang = 'en-IN';
+
+          rec.onresult = (event) => {
+            let finals = '';
+            let interims = '';
+            for (let i = 0; i < event.results.length; i += 1) {
+              const res = event.results[i];
+              if (res.isFinal) finals += `${res[0].transcript} `;
+              else interims += res[0].transcript;
+            }
+            updateLiveTranscript(finals, interims);
+          };
+
+          rec.onerror = () => {
+            setMicNote('Speech recognition paused by browser; audio meter remains active.');
+          };
+
+          rec.start();
+          recognitionRef.current = rec;
+        } else {
+          setMicNote('Mic active. Live speech-to-text is unsupported here—use Instant Demo for auto-transcript.');
+        }
+      };
+
+      // Try ElevenLabs Scribe realtime first, fall back to browser speech recognition
+      let connectedToScribe = false;
+      try {
+        const tokenRes = await fetch('/api/scribe-token', { method: 'POST' });
+        const tokenData = await tokenRes.json().catch(() => ({}));
+        if (!tokenRes.ok || !tokenData?.token) {
+          throw new Error(tokenData?.error || 'Could not get ElevenLabs token');
+        }
+
+        let committedText = '';
+        const connection = Scribe.connect({
+          token: tokenData.token,
+          modelId: 'scribe_v2_realtime',
+          microphone: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+
+        connection.on(RealtimeEvents.PARTIAL_TRANSCRIPT, (data) => {
+          updateLiveTranscript(committedText, data?.text || '');
+        });
+
+        connection.on(RealtimeEvents.COMMITTED_TRANSCRIPT, (data) => {
+          const chunk = String(data?.text || '').trim();
+          if (chunk) {
+            committedText = committedText ? `${committedText} ${chunk}` : chunk;
           }
-          const combined = `${finals} ${interims}`.trim();
-          transcriptRef.current = finals.trim() || combined;
-          setTranscript(finals.trim());
-          setInterimText(interims);
+          updateLiveTranscript(committedText, '');
+        });
 
-          const elapsed = Math.max(2, totalDurationRef.current - secondsLeftRef.current);
-          const count = combined ? combined.split(/\s+/).filter(Boolean).length : 0;
-          setLiveWpm(Math.round((count / elapsed) * 60));
-        };
+        connection.on(RealtimeEvents.ERROR, (err) => {
+          console.error('ElevenLabs Scribe error:', err);
+          setMicNote('Live transcription interrupted; audio meter remains active.');
+        });
 
-        rec.onerror = () => {
-          setMicNote('Speech recognition paused by browser; audio meter remains active.');
-        };
+        scribeRef.current = connection;
+        connectedToScribe = true;
+        setMicNote('Connected to ElevenLabs Scribe (live HD transcription).');
+      } catch (scribeErr) {
+        console.warn('ElevenLabs Scribe unavailable, using browser fallback:', scribeErr);
+        startBrowserFallback('Using browser speech backup (ElevenLabs unavailable).');
+      }
 
-        rec.start();
-        recognitionRef.current = rec;
-      } else {
-        setMicNote('Mic active. Live speech-to-text is unsupported here—use Instant Demo for auto-transcript.');
+      if (!connectedToScribe && !recognitionRef.current) {
+        // Fallback already handled inside catch; ensure nothing hangs
       }
 
       setBoothState('active');
@@ -957,9 +1025,9 @@ export default function PracticeArena({
     const modeLabel =
       PRACTICE_MODES.find((m) => m.id === practiceMode)?.shortLabel || 'JAM';
     const text = [
-      `InteractUp Speaking Studio — ${modeLabel}`,
+      `InteractUp Speaking Studio â€” ${modeLabel}`,
       `Fluency: ${scorecard.fluencyScore}/100 | Pace: ${scorecard.wpm} WPM | Confidence: ${scorecard.confidenceRating}% | Fillers: ${scorecard.totalFillers}`,
-      `Rank: ${rankInfo.name} (${studio.xp} XP) · Streak: ${studio.streak} days`,
+      `Rank: ${rankInfo.name} (${studio.xp} XP) Â· Streak: ${studio.streak} days`,
       `Practice free at interactup.in`,
     ].join('\n');
 
@@ -1091,7 +1159,7 @@ export default function PracticeArena({
   };
 
   const handleCopyInvite = async (pod) => {
-    const invite = `InteractUp Circle Match: ${pod.title} (${pod.slot}) — Hosted by ${pod.host}. Free seat reserved via interactup.in`;
+    const invite = `InteractUp Circle Match: ${pod.title} (${pod.slot}) â€” Hosted by ${pod.host}. Free seat reserved via interactup.in`;
     try {
       await navigator.clipboard.writeText(invite);
     } catch {
@@ -1424,7 +1492,7 @@ export default function PracticeArena({
                       <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#B83214] dark:text-[#FF8A70]">
                         {practiceMode === 'mockpress'
                           ? 'Mock Press Persona'
-                          : `${activeTopic.category} · Prompt`}
+                          : `${activeTopic.category} Â· Prompt`}
                       </span>
 
                       <button
@@ -1455,7 +1523,7 @@ export default function PracticeArena({
                               <span>
                                 Loaded from Home Debate Poll
                                 {loadedDebateTopic.stance
-                                  ? ` · Stance: ${loadedDebateTopic.stance}`
+                                  ? ` Â· Stance: ${loadedDebateTopic.stance}`
                                   : ''}
                               </span>
                               <button
@@ -1597,7 +1665,7 @@ export default function PracticeArena({
                             Pace: <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{liveWpm} WPM</strong>
                           </span>
                           <span className="text-[#047857] dark:text-[#34D399] font-semibold">
-                            Sweet Spot: 120–150
+                            Sweet Spot: 120â€“150
                           </span>
                         </div>
                         <div className="relative h-2.5 rounded-full bg-[#E2E8F0] dark:bg-[#262B38] overflow-visible">
@@ -2294,7 +2362,7 @@ export default function PracticeArena({
             >
               <ToolShell
                 toolCode="MISSION 03"
-                title="Circle Matches — Visual Pod Finder"
+                title="Circle Matches â€” Visual Pod Finder"
                 description="Tune your stage comfort level and focus track to join a weekend speaking pod."
                 Icon={Users}
                 pillar="coral"
@@ -2525,3 +2593,4 @@ export default function PracticeArena({
     </div>
   );
 }
+
