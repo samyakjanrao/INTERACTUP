@@ -1652,82 +1652,6 @@ export default function PracticeArena({
                           className="group inline-flex items-center gap-2 px-5 py-3 rounded-2xl cta-coral-sheen bg-[#FF5A36] hover:bg-[#e84b28] text-[#0B0F1A] font-semibold text-sm transition-colors"
                         >
                           {inputMode === 'demo' ? (
-                            <Play className="w-4 h-4" />
-                          ) : (
-                            <Mic className="w-4 h-4" />
-                          )}
-                          <span>
-                            {inputMode === 'demo'
-                              ? 'Run Instant 10s Demo'
-                              : 'Start 30s Live Recording'}
-                          </span>
-                        </motion.button>
-
-                        {boothState === 'blocked' && inputMode === 'live' && (
-                          <motion.button
-                            type="button"
-                            whileTap={{ scale: 0.96 }}
-                            onClick={() => {
-                              setInputMode('demo');
-                              startDemoRound();
-                            }}
-                            className="px-4 py-3 rounded-2xl bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A] font-semibold text-sm"
-                          >
-                            Switch to Instant Demo
-                          </motion.button>
-                        )}
-                      </>
-                    ) : boothState === 'asking' ? (
-                      <span className="font-mono-data text-xs font-semibold text-[#475569] dark:text-[#94A3B8]">
-                        Requesting microphone access...
-                      </span>
-                    ) : boothState === 'active' ? (
-                      <motion.button
-                        type="button"
-                        whileTap={{ scale: 0.96 }}
-                        onClick={() => completeBoothRound(transcriptRef.current)}
-                        className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#0F172A] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A] font-semibold text-sm"
-                      >
-                        <Square className="w-4 h-4" />
-                        <span>Finish Early &amp; Score</span>
-                      </motion.button>
-                    ) : (
-                      <motion.button
-                        type="button"
-                        whileTap={{ scale: 0.96 }}
-                        onClick={() => resetBooth(false)}
-                        className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] text-[#0F172A] dark:text-[#F8FAFC] font-semibold text-sm"
-                      >
-                        <RotateCcw className="w-4 h-4" />
-                        <span>Record Again</span>
-                      </motion.button>
-                    )}
-                  </div>
-                </div>
-
-                {/* RIGHT PANEL: LIVE TRANSCRIPT & FILLER-WORD X-RAY SCORECARD */}
-                <div className="lg:col-span-6 rounded-3xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-6 sm:p-8 flex flex-col justify-between">
-                  <AnimatePresence mode="wait">
-                    {boothState !== 'result' || !scorecard ? (
-                      <motion.div
-                        key="live-transcript-view"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="flex flex-col justify-between h-full space-y-5"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
-                            <span className="font-mono-data text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#F8FAFC]">
-                              Live Studio Transcript
-                            </span>
-                            <span className="font-mono-data text-xs text-[#475569] dark:text-[#94A3B8]">
-                              {boothState === 'active' ? 'Capturing speech...' : 'Ready'}
-                            </span>
-                          </div>
-
-                          <div className="mt-5 rounded-2xl bg-[#F5F7FB]/80 dark:bg-[#141C2E] border border-[#E2E8F0] dark:border-white/[0.08] p-5 min-h-[240px]">
-                            {inputMode === 'demo' ? (
                               (() => {
                                 const targetWords = (DEMO_SCRIPT_CHUNKS[practiceMode] || DEMO_SCRIPT_CHUNKS.jam)
                                   .join(' ')
@@ -1737,48 +1661,97 @@ export default function PracticeArena({
                                 const spokenWords = `${transcript} ${interimText}`.trim().split(/\s+/).filter(Boolean);
                                 const checkedCount = Math.min(spokenWords.length, targetWords.length);
                                 let correctCount = 0;
-                                const statuses = targetWords.map((tw, i) => {
-                                  if (i >= spokenWords.length) return { word: tw, state: 'pending', spoken: '' };
-                                  const ok = normalize(tw) === normalize(spokenWords[i]);
+
+                                const spokenResults = spokenWords.map((sw, i) => {
+                                  const expected = targetWords[i];
+                                  if (!expected) {
+                                    return { word: sw, expected: null, state: 'extra' };
+                                  }
+                                  const ok = normalize(sw) === normalize(expected);
                                   if (ok) correctCount += 1;
-                                  return { word: tw, state: ok ? 'correct' : 'wrong', spoken: spokenWords[i] };
+                                  return { word: sw, expected, state: ok ? 'correct' : 'wrong' };
                                 });
+
                                 const acc = checkedCount > 0 ? Math.round((correctCount / checkedCount) * 100) : 0;
 
                                 return (
-                                  <div className="space-y-3">
-                                    <div className="flex items-center justify-between text-xs font-mono-data">
-                                      <span className="text-[#475569] dark:text-[#94A3B8]">
-                                        Read this script aloud:
-                                      </span>
-                                      <span className={checkedCount === 0 ? 'text-[#64748B]' : acc >= 80 ? 'text-[#047857] dark:text-[#34D399] font-bold' : 'text-[#DC2626] dark:text-[#F87171] font-bold'}>
-                                        {checkedCount === 0 ? 'Accuracy: --' : `Accuracy: ${acc}% (${correctCount}/${checkedCount})`}
-                                      </span>
-                                    </div>
-                                    <p className="text-sm sm:text-base leading-relaxed flex flex-wrap gap-x-1.5 gap-y-1">
-                                      {statuses.map((item, idx) => (
-                                        <span
-                                          key={`${item.word}-${idx}`}
-                                          className={
-                                            item.state === 'correct'
-                                              ? 'text-[#047857] dark:text-[#34D399] font-semibold bg-[#10B981]/10 px-1 rounded'
-                                              : item.state === 'wrong'
-                                              ? 'text-[#DC2626] dark:text-[#F87171] font-semibold bg-[#EF4444]/15 px-1 rounded line-through'
-                                              : 'text-[#64748B] dark:text-[#94A3B8]'
-                                          }
-                                          title={item.state === 'wrong' ? `You said: "${item.spoken}"` : ''}
-                                        >
-                                          {item.word}
-                                          {item.state === 'wrong' && (
-                                            <span className="no-underline inline-block ml-1 text-[11px] font-normal text-[#B91C1C] dark:text-[#FCA5A5]">
-                                              ({item.spoken})
-                                            </span>
-                                          )}
+                                  <div className="space-y-4">
+                                    {/* DISPLAY 1: Static script to read (never shifts while speaking) */}
+                                    <div className="rounded-xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-3.5">
+                                      <div className="flex items-center justify-between text-[11px] font-mono-data mb-1.5">
+                                        <span className="uppercase tracking-wider font-semibold text-[#475569] dark:text-[#94A3B8]">
+                                          1. Script to Read
                                         </span>
-                                      ))}
-                                    </p>
+                                        <span className="text-[#64748B] dark:text-[#64748B]">
+                                          {targetWords.length} words
+                                        </span>
+                                      </div>
+                                      <p className="text-sm sm:text-base font-medium leading-relaxed text-[#0F172A] dark:text-[#F8FAFC]">
+                                        {targetWords.join(' ')}
+                                      </p>
+                                    </div>
+
+                                    {/* DISPLAY 2: Live spoken words checked against the script */}
+                                    <div className="rounded-xl bg-[#FFFFFF] dark:bg-[#0E1422] border border-[#E2E8F0] dark:border-white/[0.08] p-3.5 min-h-[110px]">
+                                      <div className="flex items-center justify-between text-[11px] font-mono-data mb-2">
+                                        <span className="uppercase tracking-wider font-semibold text-[#475569] dark:text-[#94A3B8]">
+                                          2. What You Spoke (Live Check)
+                                        </span>
+                                        <span
+                                          className={
+                                            checkedCount === 0
+                                              ? 'text-[#64748B]'
+                                              : acc >= 80
+                                              ? 'text-[#047857] dark:text-[#34D399] font-bold'
+                                              : 'text-[#DC2626] dark:text-[#F87171] font-bold'
+                                          }
+                                        >
+                                          {checkedCount === 0
+                                            ? 'Accuracy: --'
+                                            : `Accuracy: ${acc}% (${correctCount}/${checkedCount})`}
+                                        </span>
+                                      </div>
+
+                                      {spokenResults.length > 0 ? (
+                                        <p className="text-sm sm:text-base leading-relaxed flex flex-wrap gap-x-1.5 gap-y-1.5">
+                                          {spokenResults.map((item, idx) => (
+                                            <span
+                                              key={`${item.word}-${idx}`}
+                                              className={
+                                                item.state === 'correct'
+                                                  ? 'text-[#047857] dark:text-[#34D399] font-semibold bg-[#10B981]/10 px-1.5 py-0.5 rounded'
+                                                  : item.state === 'wrong'
+                                                  ? 'text-[#DC2626] dark:text-[#F87171] font-semibold bg-[#EF4444]/15 px-1.5 py-0.5 rounded'
+                                                  : 'text-[#475569] dark:text-[#94A3B8] bg-[#E2E8F0]/60 dark:bg-white/[0.08] px-1.5 py-0.5 rounded'
+                                              }
+                                              title={
+                                                item.state === 'wrong'
+                                                  ? `Expected: "${item.expected}"`
+                                                  : item.state === 'extra'
+                                                  ? 'Extra word'
+                                                  : 'Correct'
+                                              }
+                                            >
+                                              {item.word}
+                                              {item.state === 'wrong' && item.expected && (
+                                                <span className="ml-1 text-[11px] font-normal text-[#B91C1C] dark:text-[#FCA5A5]">
+                                                  (expected: {item.expected})
+                                                </span>
+                                              )}
+                                            </span>
+                                          ))}
+                                        </p>
+                                      ) : (
+                                        <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#94A3B8] italic">
+                                          {boothState === 'active'
+                                            ? 'Listening... start reading the script above.'
+                                            : 'Click "Run Instant 10s Demo" and read the script above. Your spoken words will appear here checked in green/red.'}
+                                        </p>
+                                      )}
+                                    </div>
+
                                     {micNote && (
-                                      <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] pt-1">
+                                      <p className="text-[11px] text-[#475569] dark:text-[#94A3B8]">
                                         {micNote}
                                       </p>
                                     )}
@@ -2600,5 +2573,6 @@ export default function PracticeArena({
     </div>
   );
 }
+
 
 
